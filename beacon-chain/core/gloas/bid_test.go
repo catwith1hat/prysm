@@ -72,6 +72,15 @@ func (s stubBlockBody) ParentExecutionRequests() (*enginev1.ExecutionRequestsGlo
 func (s stubBlockBody) ParentExecutionRequestsHeze() (*enginev1.ExecutionRequestsHeze, error) {
 	return nil, nil
 }
+func (s stubBlockBody) ParentExecutionRequestsPQDas() *enginev1.ExecutionRequestsPQDas {
+	return nil
+}
+func (s stubBlockBody) ProposerSlashingsPQDas() []*ethpb.ProposerSlashingPQDas {
+	return nil
+}
+func (s stubBlockBody) VoluntaryExitsPQDas() []*ethpb.SignedVoluntaryExitPQDas {
+	return nil
+}
 func (s stubBlockBody) MarshalSSZ() ([]byte, error)         { return nil, nil }
 func (s stubBlockBody) MarshalSSZTo([]byte) ([]byte, error) { return nil, nil }
 func (s stubBlockBody) UnmarshalSSZ([]byte) error           { return nil }

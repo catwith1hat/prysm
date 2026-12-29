@@ -262,6 +262,8 @@ var mainnetBeaconConfig = &BeaconChainConfig{
 	GloasForkEpoch:       mainnetGloasForkEpoch,
 	PQForkVersion:        []byte{9, 0, 0, 0},
 	PQForkEpoch:          math.MaxUint64,
+	PQDasForkVersion:     []byte{0xda, 0x50, 0x00, 0x00},
+	PQDasForkEpoch:       math.MaxUint64,
 	HezeForkVersion:      []byte{8, 0, 0, 0},
 	HezeForkEpoch:        mainnetHezeForkEpoch,
 
@@ -409,6 +411,27 @@ var mainnetBeaconConfig = &BeaconChainConfig{
 	MaxValidatorPQRegistrationRequestsPerPayload: 1024,
 	MaxBuilderPQRegistrationRequestsPerPayload:   1024,
 
+	// Values related to PQ-DAS
+	DomainPQDasAudit:               [4]byte{0x14, 0x00, 0x00, 0x00},
+	BeaconStatePQDasFieldCount:     55,
+	PQActivationDelayEpochs:        2,
+	BLSHaircutStartDelayEpochs:     0,
+	BLSHaircutDurationEpochs:       4725,
+	BLSHaircutFloorBPS:             6000,
+	PTCSizePQDas:                   32,
+	TargetAuditedAttestersPerEpoch: 8192,
+	MaxCommitteesPerSlotPQDas:      256,
+	MaxAuditedSlotsPerBlock:        1,
+	FFGRoundTimeoutMultiplier:      3,
+	MinRoundsToInactivityPenalty:   4,
+	MaxAttestationsPQDas:           16,
+	MaxAttesterSlashingsPQDas:      64,
+	TimelySourceWeightPQDas:        15,
+	TimelyHeadWeightPQDas:          15,
+	PQDasSubnetCount:               128,
+	SubnetsPerNodePQDas:            4,
+	LeanNodeDecoySubnets:           2,
+
 	// Values related to networking parameters.
 	MaxPayloadSize:                  10 * 1 << 20, // 10 MiB
 	AttestationSubnetCount:          64,
@@ -469,6 +492,7 @@ func FillTestVersions(c *BeaconChainConfig, b byte) {
 	c.FuluForkVersion = make([]byte, fieldparams.VersionLength)
 	c.GloasForkVersion = make([]byte, fieldparams.VersionLength)
 	c.PQForkVersion = make([]byte, fieldparams.VersionLength)
+	c.PQDasForkVersion = make([]byte, fieldparams.VersionLength)
 	c.HezeForkVersion = make([]byte, fieldparams.VersionLength)
 
 	c.GenesisForkVersion[fieldparams.VersionLength-1] = b
@@ -480,6 +504,7 @@ func FillTestVersions(c *BeaconChainConfig, b byte) {
 	c.FuluForkVersion[fieldparams.VersionLength-1] = b
 	c.GloasForkVersion[fieldparams.VersionLength-1] = b
 	c.PQForkVersion[fieldparams.VersionLength-1] = b
+	c.PQDasForkVersion[fieldparams.VersionLength-1] = b
 	c.HezeForkVersion[fieldparams.VersionLength-1] = b
 
 	c.GenesisForkVersion[0] = 0
@@ -491,5 +516,7 @@ func FillTestVersions(c *BeaconChainConfig, b byte) {
 	c.FuluForkVersion[0] = 6
 	c.GloasForkVersion[0] = 7
 	c.PQForkVersion[0] = 9
+	c.PQDasForkVersion[0] = 0xda
+	c.PQDasForkVersion[1] = 0x50
 	c.HezeForkVersion[0] = 8
 }

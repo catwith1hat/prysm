@@ -167,6 +167,7 @@ type BeaconChainConfig struct {
 	DomainProposerPreferences         [4]byte `yaml:"DOMAIN_PROPOSER_PREFERENCES" spec:"true"` // DomainProposerPreferences defines the BLS signature domain for proposer preferences.
 	DomainBuilderRequestAuth          [4]byte `yaml:"DOMAIN_BUILDER_REQUEST_AUTH" spec:"true"` // DomainBuilderRequestAuth defines the BLS signature domain for builder bid request authentication.
 	DomainBuilderDeposit              [4]byte `yaml:"DOMAIN_BUILDER_DEPOSIT" spec:"true"`      // DomainBuilderDeposit defines the BLS signature domain for builder deposit requests (EIP-8282).
+	DomainPQDasAudit                  [4]byte `yaml:"DOMAIN_PQ_DAS_AUDIT" spec:"true"`         // DomainPQDasAudit defines the domain for secret proposer audit committee selection.
 
 	// Prysm constants.
 	GenesisValidatorsRoot          [32]byte        // GenesisValidatorsRoot is the root hash of the genesis validators.
@@ -191,6 +192,7 @@ type BeaconChainConfig struct {
 	BeaconStateFuluFieldCount      int             // BeaconStateFuluFieldCount defines how many fields are in beacon state post upgrade to Fulu.
 	BeaconStateGloasFieldCount     int             // BeaconStateGloasFieldCount defines how many fields are in beacon state post upgrade to Gloas.
 	BeaconStatePQFieldCount        int
+	BeaconStatePQDasFieldCount     int
 	BeaconStateHezeFieldCount      int // BeaconStateHezeFieldCount defines how many fields are in beacon state post upgrade to Heze.
 
 	// Slasher constants.
@@ -218,6 +220,8 @@ type BeaconChainConfig struct {
 	GloasForkEpoch       primitives.Epoch `yaml:"GLOAS_FORK_EPOCH" spec:"true"`       // GloasForkEpoch is used to represent the assigned fork epoch for gloas.
 	PQForkVersion        []byte           `yaml:"IZAR_FORK_VERSION" spec:"true"`
 	PQForkEpoch          primitives.Epoch `yaml:"IZAR_FORK_EPOCH" spec:"true"`
+	PQDasForkVersion     []byte           `yaml:"PQ_DAS_FORK_VERSION" spec:"true"`
+	PQDasForkEpoch       primitives.Epoch `yaml:"PQ_DAS_FORK_EPOCH" spec:"true"`
 	HezeForkVersion      []byte           `yaml:"HEZE_FORK_VERSION" spec:"true"` // HezeForkVersion is used to represent the fork version for heze.
 	HezeForkEpoch        primitives.Epoch `yaml:"HEZE_FORK_EPOCH" spec:"true"`   // HezeForkEpoch is used to represent the assigned fork epoch for heze.
 
@@ -360,6 +364,25 @@ type BeaconChainConfig struct {
 	MaxAttesterSlashingSizePQ                 uint64           `yaml:"MAX_ATTESTER_SLASHING_SIZE_PQ" spec:"true"`
 	MaxSignedExecutionPayloadBidSizePQ        uint64           `yaml:"MAX_SIGNED_EXECUTION_PAYLOAD_BID_SIZE_PQ" spec:"true"`
 
+	// Values introduced in PQ-DAS upgrade
+	PQActivationDelayEpochs         primitives.Epoch `yaml:"PQ_ACTIVATION_DELAY_EPOCHS" spec:"true"`
+	BLSHaircutStartDelayEpochs      primitives.Epoch `yaml:"BLS_HAIRCUT_START_DELAY_EPOCHS" spec:"true"`
+	BLSHaircutDurationEpochs        uint64           `yaml:"BLS_HAIRCUT_DURATION_EPOCHS" spec:"true"`
+	BLSHaircutFloorBPS              uint64           `yaml:"BLS_HAIRCUT_FLOOR_BPS" spec:"true"`
+	PTCSizePQDas                    uint64           `yaml:"PTC_SIZE_PQ_DAS" spec:"true"`
+	TargetAuditedAttestersPerEpoch  uint64           `yaml:"TARGET_AUDITED_ATTESTERS_PER_EPOCH" spec:"true"`
+	MaxCommitteesPerSlotPQDas       uint64           `yaml:"MAX_COMMITTEES_PER_SLOT_PQ_DAS" spec:"true"`
+	MaxAuditedSlotsPerBlock         uint64           `yaml:"MAX_AUDITED_SLOTS_PER_BLOCK" spec:"true"`
+	FFGRoundTimeoutMultiplier       uint64           `yaml:"FFG_ROUND_TIMEOUT_MULTIPLIER" spec:"true"`
+	MinRoundsToInactivityPenalty    uint64           `yaml:"MIN_ROUNDS_TO_INACTIVITY_PENALTY" spec:"true"`
+	MaxAttestationsPQDas            uint64           `yaml:"MAX_ATTESTATIONS_PQ_DAS" spec:"true"`
+	MaxAttesterSlashingsPQDas       uint64           `yaml:"MAX_ATTESTER_SLASHINGS_PQ_DAS" spec:"true"`
+	TimelySourceWeightPQDas         uint64           `yaml:"TIMELY_SOURCE_WEIGHT_PQ_DAS" spec:"true"`
+	TimelyHeadWeightPQDas           uint64           `yaml:"TIMELY_HEAD_WEIGHT_PQ_DAS" spec:"true"`
+	PQDasSubnetCount                uint64           `yaml:"PQ_DAS_SUBNET_COUNT" spec:"true"`
+	SubnetsPerNodePQDas             uint64           `yaml:"SUBNETS_PER_NODE_PQ_DAS" spec:"true"`
+	LeanNodeDecoySubnets            uint64           `yaml:"LEAN_NODE_DECOY_SUBNETS" spec:"true"`
+
 	// Values introduced in Gloas upgrade
 	BuilderPaymentThresholdNumerator             uint64 `yaml:"BUILDER_PAYMENT_THRESHOLD_NUMERATOR" spec:"true"`        // BuilderPaymentThresholdNumerator is the numerator for builder payment quorum threshold calculation.
 	BuilderPaymentThresholdDenominator           uint64 `yaml:"BUILDER_PAYMENT_THRESHOLD_DENOMINATOR" spec:"true"`      // BuilderPaymentThresholdDenominator is the denominator for builder payment quorum threshold calculation.
@@ -426,6 +449,7 @@ func (b *BeaconChainConfig) VersionToForkEpochMap() map[int]primitives.Epoch {
 		version.Fulu:      b.FuluForkEpoch,
 		version.Gloas:     b.GloasForkEpoch,
 		version.PQ:        b.PQForkEpoch,
+		version.PQDas:     b.PQDasForkEpoch,
 		version.Heze:      b.HezeForkEpoch,
 	}
 }
@@ -718,6 +742,7 @@ func initForkSchedule(b *BeaconChainConfig) *NetworkSchedule {
 		{Epoch: b.GloasForkEpoch, isFork: true, ForkVersion: to4(b.GloasForkVersion), VersionEnum: version.Gloas},
 		{Epoch: b.HezeForkEpoch, isFork: true, ForkVersion: to4(b.HezeForkVersion), VersionEnum: version.Heze},
 		{Epoch: b.PQForkEpoch, isFork: true, ForkVersion: to4(b.PQForkVersion), VersionEnum: version.PQ},
+		{Epoch: b.PQDasForkEpoch, isFork: true, ForkVersion: to4(b.PQDasForkVersion), VersionEnum: version.PQDas},
 	})
 }
 
@@ -744,6 +769,7 @@ func configForkSchedule(b *BeaconChainConfig) map[[fieldparams.VersionLength]byt
 	fvs[bytesutil.ToBytes4(b.FuluForkVersion)] = b.FuluForkEpoch
 	fvs[bytesutil.ToBytes4(b.GloasForkVersion)] = b.GloasForkEpoch
 	fvs[bytesutil.ToBytes4(b.PQForkVersion)] = b.PQForkEpoch
+	fvs[bytesutil.ToBytes4(b.PQDasForkVersion)] = b.PQDasForkEpoch
 	fvs[bytesutil.ToBytes4(b.HezeForkVersion)] = b.HezeForkEpoch
 	return fvs
 }
@@ -770,6 +796,7 @@ func ConfigForkVersions(b *BeaconChainConfig) map[[fieldparams.VersionLength]byt
 		bytesutil.ToBytes4(b.FuluForkVersion):      version.Fulu,
 		bytesutil.ToBytes4(b.GloasForkVersion):     version.Gloas,
 		bytesutil.ToBytes4(b.PQForkVersion):        version.PQ,
+		bytesutil.ToBytes4(b.PQDasForkVersion):     version.PQDas,
 		bytesutil.ToBytes4(b.HezeForkVersion):      version.Heze,
 	}
 }

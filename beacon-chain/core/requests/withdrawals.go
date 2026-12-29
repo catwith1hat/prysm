@@ -120,7 +120,7 @@ func ProcessWithdrawalRequests(ctx context.Context, st state.BeaconState, wrs []
 			return nil, fmt.Errorf("get validator %d: %w", vIdx, err)
 		}
 		// Verify withdrawal credentials
-		hasCorrectCredential := st.Version() >= version.PQ || validator.HasExecutionWithdrawalCredentials()
+		hasCorrectCredential := st.Version() == version.PQ || validator.HasExecutionWithdrawalCredentials()
 		wc := validator.GetWithdrawalCredentials()
 		isCorrectSourceAddress := bytes.Equal(wc[12:], wr.SourceAddress)
 		if !hasCorrectCredential || !isCorrectSourceAddress {
@@ -168,7 +168,7 @@ func ProcessWithdrawalRequests(ctx context.Context, st state.BeaconState, wrs []
 		hasExcessBalance := vBal > params.BeaconConfig().MinActivationBalance+pendingBalanceToWithdraw
 
 		// Only allow partial withdrawals with compounding withdrawal credentials
-		if (st.Version() >= version.PQ || validator.HasCompoundingWithdrawalCredentials()) && hasSufficientEffectiveBalance && hasExcessBalance {
+		if (st.Version() == version.PQ || validator.HasCompoundingWithdrawalCredentials()) && hasSufficientEffectiveBalance && hasExcessBalance {
 			// Spec definition:
 			//  to_withdraw = min(
 			//	  state.balances[index] - MIN_ACTIVATION_BALANCE - pending_balance_to_withdraw,

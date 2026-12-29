@@ -63,6 +63,11 @@ func (vs *Server) constructGenericBeaconBlock(
 			Block:        &ethpb.GenericBeaconBlock_Gloas{Gloas: blockProto.(*ethpb.BeaconBlockGloas)},
 			PayloadValue: bidStr,
 		}, nil
+	case version.PQDas:
+		return &ethpb.GenericBeaconBlock{
+			Block:        &ethpb.GenericBeaconBlock_PqDas{PqDas: blockProto.(*ethpb.BeaconBlockPQDas)},
+			PayloadValue: bidStr,
+		}, nil
 	case version.PQ:
 		return &ethpb.GenericBeaconBlock{
 			Block:        &ethpb.GenericBeaconBlock_Pq{Pq: blockProto.(*ethpb.BeaconBlockPQ)},

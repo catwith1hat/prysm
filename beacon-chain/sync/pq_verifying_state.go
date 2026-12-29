@@ -17,7 +17,10 @@ func (s *Service) pqVerifyingState(ctx context.Context, slot primitives.Slot) (s
 	if err != nil {
 		return nil, err
 	}
-	if st.Version() >= version.PQ || slots.ToEpoch(slot) < params.BeaconConfig().PQForkEpoch {
+	if st.Version() == version.PQ || st.Version() == version.PQDas {
+		return st, nil
+	}
+	if slots.ToEpoch(slot) < params.BeaconConfig().PQForkEpoch && slots.ToEpoch(slot) < params.BeaconConfig().PQDasForkEpoch {
 		return st, nil
 	}
 	headState, err := s.cfg.chain.HeadState(ctx)

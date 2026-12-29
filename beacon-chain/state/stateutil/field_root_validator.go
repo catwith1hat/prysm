@@ -90,7 +90,7 @@ func OptimizedValidatorRoots(validators []CompactValidator) ([][32]byte, error) 
 	if len(validators) == 0 {
 		return [][32]byte{}, nil
 	}
-	if validators[0].PQ {
+	if validators[0].PQ || validators[0].PQDas {
 		roots := make([][32]byte, len(validators))
 		for i := range validators {
 			root, err := validators[i].Root()

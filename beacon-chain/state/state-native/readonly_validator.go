@@ -120,3 +120,19 @@ func (v readOnlyValidator) HasExecutionWithdrawalCredentials() bool {
 func (v readOnlyValidator) Copy() *ethpb.Validator {
 	return v.validator.ToProto()
 }
+
+func (v readOnlyValidator) PQPubkey() [fieldparams.XMSSPubkeyLength]byte {
+	return v.validator.PQPubkey
+}
+
+func (v readOnlyValidator) VRFRoot() [fieldparams.VRFNodeLength]byte {
+	return v.validator.VrfRoot
+}
+
+func (v readOnlyValidator) PQActivationEpoch() primitives.Epoch {
+	return v.validator.PQActivationEpoch
+}
+
+func (v readOnlyValidator) IsPQ(epoch primitives.Epoch) bool {
+	return v.validator.PQDas && v.validator.PQActivationEpoch <= epoch
+}

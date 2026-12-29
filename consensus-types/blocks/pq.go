@@ -80,6 +80,9 @@ func (b *BeaconBlockBody) ParentExecutionRequestsPQ() *enginev1.ExecutionRequest
 }
 
 func (b *BeaconBlockBody) XMSSBidSignature() []byte {
+	if b.version == version.PQDas {
+		return b.signedExecutionPayloadBidPQDas.GetSignature()
+	}
 	return b.signedExecutionPayloadBidPQ.GetSignature()
 }
 

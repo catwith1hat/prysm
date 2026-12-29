@@ -95,6 +95,13 @@ func hasGloasKey(enc []byte) bool {
 	return bytes.Equal(enc[:len(gloasKey)], gloasKey)
 }
 
+func hasPQDasKey(enc []byte) bool {
+	if len(pqDasKey) >= len(enc) {
+		return false
+	}
+	return bytes.Equal(enc[:len(pqDasKey)], pqDasKey)
+}
+
 func hasPQKey(enc []byte) bool {
 	if len(pqKey) >= len(enc) {
 		return false

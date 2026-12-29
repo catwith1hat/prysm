@@ -66,6 +66,7 @@ go_library(
         "heze.go",
         "json_marshal_unmarshal.go",
         "pq.go",
+        "pq_das.go",
         "transaction_list.go",
         ":methodical_engine",  # keep
     ],
@@ -106,6 +107,7 @@ ssz_proto_files(
 	"gloas.proto",
         "heze.proto",
         "pq.proto",
+        "pq_das.proto",
     ],
     config = select({
         "//conditions:default": "mainnet",

@@ -438,3 +438,62 @@ type BeaconStateHeze struct {
 	ValidatorPqRegistrations      []*ValidatorPQRegistration `ssz-max:"1099511627776"`
 	BuilderPqRegistrations        []*BuilderPQRegistration   `ssz-max:"1099511627776"`
 }
+
+// BeaconStatePQDas is the PQ-DAS SSZ state (ACTIVE_FIELDS width=57, gaps=(22, 23)).
+type BeaconStatePQDas struct {
+	GenesisTime                   uint64
+	GenesisValidatorsRoot         []byte `ssz-size:"32"`
+	Slot                          primitives.Slot
+	Fork                          *Fork
+	LatestBlockHeader             *BeaconBlockHeader
+	BlockRoots                    [][]byte `ssz-size:"8192,32"`
+	StateRoots                    [][]byte `ssz-size:"8192,32"`
+	HistoricalRoots               [][]byte `ssz-max:"16777216" ssz-size:"?,32"`
+	Eth1Data                      *Eth1Data
+	Eth1DataVotes                 []*Eth1Data `ssz-max:"2048"`
+	Eth1DepositIndex              uint64
+	Validators                    []*ValidatorPQDas   `ssz-max:"1099511627776"`
+	Balances                      []uint64            `ssz-max:"1099511627776"`
+	RandaoMixes                   [][]byte            `ssz-size:"65536,32"`
+	Slashings                     []uint64            `ssz-size:"8192"`
+	PreviousEpochParticipation    []byte              `ssz-max:"1099511627776"`
+	CurrentEpochParticipation     []byte              `ssz-max:"1099511627776"`
+	JustificationBits             bitfield.Bitvector4 `ssz-size:"1"`
+	PreviousJustifiedCheckpoint   *Checkpoint
+	CurrentJustifiedCheckpoint    *Checkpoint
+	FinalizedCheckpoint           *Checkpoint
+	InactivityScores              []uint64 `ssz-max:"1099511627776"`
+	LatestBlockHash               []byte   `ssz-size:"32"`
+	NextWithdrawalIndex           uint64
+	NextWithdrawalValidatorIndex  primitives.ValidatorIndex
+	HistoricalSummaries           []*HistoricalSummary `ssz-max:"16777216"`
+	DepositRequestsStartIndex     uint64
+	DepositBalanceToConsume       primitives.Gwei
+	ExitBalanceToConsume          primitives.Gwei
+	EarliestExitEpoch             primitives.Epoch
+	ConsolidationBalanceToConsume primitives.Gwei
+	EarliestConsolidationEpoch    primitives.Epoch
+	PendingDeposits               []*PendingDeposit           `ssz-max:"134217728"`
+	PendingPartialWithdrawals     []*PendingPartialWithdrawal `ssz-max:"134217728"`
+	PendingConsolidations         []*PendingConsolidation     `ssz-max:"262144"`
+	ProposerLookahead             []primitives.ValidatorIndex `ssz-size:"64"`
+	Builders                      []*BuilderPQDas             `ssz-max:"1099511627776"`
+	NextWithdrawalBuilderIndex    primitives.BuilderIndex
+	ExecutionPayloadAvailability  []byte                      `ssz-size:"1024"`
+	BuilderPendingPayments        []*BuilderPendingPayment    `ssz-size:"64"`
+	BuilderPendingWithdrawals     []*BuilderPendingWithdrawal `ssz-max:"1048576"`
+	LatestExecutionPayloadBid     *ExecutionPayloadBid
+	PayloadExpectedWithdrawals    []*enginev1.Withdrawal `ssz-max:"16"`
+	PtcWindow                     []*PTCsPQ              `ssz-size:"96"`
+	AuditedSlots                  []*AuditedSlot         `ssz-size:"64"`
+	PreviousRoundTargetVotes      bitfield.Bitlist       `ssz-max:"1099511627776"`
+	CurrentRoundTargetVotes       bitfield.Bitlist       `ssz-max:"1099511627776"`
+	CurrentFfgRound               uint64
+	PreviousRoundStartEpoch       primitives.Epoch
+	CurrentRoundStartEpoch        primitives.Epoch
+	PreviousRoundTargetRoot       []byte `ssz-size:"32"`
+	CurrentRoundTargetRoot        []byte `ssz-size:"32"`
+	PreviousJustifiedRound        uint64
+	CurrentJustifiedRound         uint64
+	FinalizedRound                uint64
+}

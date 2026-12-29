@@ -40,6 +40,10 @@ mainnet = {
     "committee_bits_pq.size": "8",  # MAX_COMMITTEES_PER_SLOT = 64
     "committee_bits_pq.type": "github.com/OffchainLabs/go-bitfield.Bitvector64",
     "max_attesting_indices_pq.size": "131072",  # MAX_VALIDATORS_PER_COMMITTEE * MAX_COMMITTEES_PER_SLOT
+    "committee_bits_pq_das.size": "32",  # MAX_COMMITTEES_PER_SLOT_PQ_DAS = 256
+    "committee_bits_pq_das.type": "github.com/OffchainLabs/go-bitfield.Bitvector256",
+    "max_attesting_indices_pq_das.size": "524288",  # MAX_VALIDATORS_PER_COMMITTEE * MAX_COMMITTEES_PER_SLOT_PQ_DAS
+    "max_attester_slashings_pq_das.size": "64",
     "payload_attestation.size": "4",  # Gloas: MAX_PAYLOAD_ATTESTATIONS defined in block body
 }
 
@@ -77,6 +81,10 @@ minimal = {
     "committee_bits_pq.size": "1",  # MAX_COMMITTEES_PER_SLOT = 4
     "committee_bits_pq.type": "github.com/OffchainLabs/go-bitfield.Bitvector4",
     "max_attesting_indices_pq.size": "8192",  # MAX_VALIDATORS_PER_COMMITTEE * MAX_COMMITTEES_PER_SLOT
+    "committee_bits_pq_das.size": "8",  # MAX_COMMITTEES_PER_SLOT_PQ_DAS = 64
+    "committee_bits_pq_das.type": "github.com/OffchainLabs/go-bitfield.Bitvector64",
+    "max_attesting_indices_pq_das.size": "131072",  # MAX_VALIDATORS_PER_COMMITTEE * MAX_COMMITTEES_PER_SLOT_PQ_DAS
+    "max_attester_slashings_pq_das.size": "32",
     "payload_attestation.size": "4",  # Gloas: MAX_PAYLOAD_ATTESTATIONS defined in block body
 }
 

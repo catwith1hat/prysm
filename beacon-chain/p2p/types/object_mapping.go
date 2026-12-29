@@ -134,6 +134,9 @@ func InitializeDataMaps() {
 		bytesutil.ToBytes4(params.BeaconConfig().PQForkVersion): func() (metadata.Metadata, error) {
 			return wrapper.WrappedMetadataV3(&ethpb.MetaDataV3{}), nil
 		},
+		bytesutil.ToBytes4(params.BeaconConfig().PQDasForkVersion): func() (metadata.Metadata, error) {
+			return wrapper.WrappedMetadataV4(&ethpb.MetaDataV4{}), nil
+		},
 		bytesutil.ToBytes4(params.BeaconConfig().HezeForkVersion): func() (metadata.Metadata, error) {
 			return wrapper.WrappedMetadataV2(&ethpb.MetaDataV2{}), nil
 		},

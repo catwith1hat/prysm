@@ -329,7 +329,7 @@ func (s *Service) getPayloadAttribute(ctx context.Context, st state.BeaconState,
 	e := slots.ToEpoch(slot)
 	stateEpoch := slots.ToEpoch(st.Slot())
 	// The PQ upgrade redraws the proposer lookahead, so a state from before it cannot name a proposer after it.
-	crossesPQ := st.Version() < version.PQ && e >= params.BeaconConfig().PQForkEpoch
+	crossesPQ := st.Version() != version.PQ && st.Version() != version.PQDas && e >= params.BeaconConfig().PQForkEpoch && e < params.BeaconConfig().PQDasForkEpoch
 	fuluAndNextEpoch := st.Version() >= version.Fulu && e == stateEpoch+1 && !crossesPQ
 	if e == stateEpoch || fuluAndNextEpoch {
 		var err error

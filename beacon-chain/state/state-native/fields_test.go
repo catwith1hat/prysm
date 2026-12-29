@@ -190,7 +190,7 @@ func TestNewProgressiveStateFieldsSchema(t *testing.T) {
 }
 
 func TestProgressiveStateSchemaForVersion_Unsupported(t *testing.T) {
-	schema, ok := ProgressiveStateSchemaForVersion(version.PQ + 1)
+	schema, ok := ProgressiveStateSchemaForVersion(version.PQDas + 1)
 	require.Equal(t, false, ok)
 	require.IsNil(t, schema)
 }

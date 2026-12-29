@@ -54,6 +54,7 @@ var (
 		version.Gloas:     gloasKey,
 		version.Heze:      hezeKey,
 		version.PQ:        pqKey,
+		version.PQDas:     pqDasKey,
 	}
 )
 
@@ -444,6 +445,12 @@ func decodeStateSnapshot(enc []byte) (state.BeaconState, error) {
 			return nil, fmt.Errorf("unmarshal Heze state: %w", err)
 		}
 		return statenative.NewUnsafe(&hezeState)
+	case hasPQDasKey(enc):
+		var pqDasState ethpb.BeaconStatePQDas
+		if err := pqDasState.UnmarshalSSZ(enc[len(pqDasKey):]); err != nil {
+			return nil, fmt.Errorf("unmarshal PQ-DAS state: %w", err)
+		}
+		return statenative.NewUnsafe(&pqDasState)
 	case hasPQKey(enc):
 		var pqState ethpb.BeaconStatePQ
 		if err := pqState.UnmarshalSSZ(enc[len(pqKey):]); err != nil {

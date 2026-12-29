@@ -273,7 +273,7 @@ func (s *Server) SubmitSignedProposerPreferences(w http.ResponseWriter, r *http.
 		return
 	}
 
-	if v >= version.PQ {
+	if v == version.PQ {
 		s.submitProposerPreferencesPQ(w, r)
 		return
 	}

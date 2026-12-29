@@ -29,6 +29,9 @@ const (
 // hezeBlockBodyActiveFields is active_fields(width=13, gaps=(1, 6)): eth1_data and deposits are removed (EIP-8015).
 var hezeBlockBodyActiveFields = []bool{true, false, true, true, true, true, false, true, true, true, true, true, true}
 
+// pqDasBlockBodyActiveFields is active_fields(width=13, gaps=(8, 11)): sync_aggregate and payload_attestations are removed.
+var pqDasBlockBodyActiveFields = []bool{true, true, true, true, true, true, true, true, false, true, true, false, true}
+
 type progressiveContainerType uint8
 
 const (
@@ -75,7 +78,7 @@ func ComputeBlockBodyFieldRoots(ctx context.Context, blockBody *BeaconBlockBody)
 	copy(fieldRoots[0], root[:])
 
 	// eth1_data is removed in Heze (EIP-8015) and stays a zero leaf.
-	if blockBody.version < version.Heze {
+	if blockBody.version < version.Heze || blockBody.version == version.PQDas {
 		eth1 := blockBody.Eth1Data()
 		root, err = eth1.HashTreeRoot()
 		if err != nil {
@@ -104,6 +107,8 @@ func ComputeBlockBodyFieldRoots(ctx context.Context, blockBody *BeaconBlockBody)
 		root, err = blockBodyListRoot(bodyVersion, as, params.BeaconConfig().MaxAttesterSlashings)
 	case bodyVersion < version.PQ:
 		root, err = blockBodyListRoot(bodyVersion, as, params.BeaconConfig().MaxAttesterSlashingsElectra)
+	case bodyVersion == version.PQDas:
+		root, err = blockBodyListRoot(bodyVersion, as, params.BeaconConfig().MaxAttesterSlashingsPQDas)
 	default:
 		root, err = blockBodyListRoot(bodyVersion, as, params.BeaconConfig().MaxAttesterSlashingsPQ)
 	}
@@ -125,7 +130,7 @@ func ComputeBlockBodyFieldRoots(ctx context.Context, blockBody *BeaconBlockBody)
 	copy(fieldRoots[5], root[:])
 
 	// Deposits are removed in Heze (EIP-8015) and stay a zero leaf.
-	if blockBody.version < version.Heze {
+	if blockBody.version < version.Heze || blockBody.version == version.PQDas {
 		dep := blockBody.Deposits()
 		root, err = blockBodyListRoot(blockBody.version, dep, params.BeaconConfig().MaxDeposits)
 		if err != nil {
@@ -262,8 +267,10 @@ func computeGloasBlockBodyFieldRoots(blockBody *BeaconBlockBody, fieldRoots [][]
 	}
 	copy(fieldRoots[11], root[:])
 
-	if blockBody.version >= version.Heze {
+	if blockBody.version == version.Heze || blockBody.version == version.PQ {
 		root, err = blockBody.parentExecutionRequestsHeze.HashTreeRoot()
+	} else if blockBody.version == version.PQDas {
+		root, err = blockBody.parentExecutionRequestsPQDas.HashTreeRoot()
 	} else {
 		root, err = blockBody.parentExecutionRequests.HashTreeRoot()
 	}
@@ -443,8 +450,11 @@ func progressiveContainerActiveFields(v int, container progressiveContainerType)
 		}
 		return af, nil
 	case beaconBlockBodyProgressiveContainer:
-		if v >= version.Heze {
+		if v == version.Heze || v == version.PQ {
 			return hezeBlockBodyActiveFields, nil
+		}
+		if v == version.PQDas {
+			return pqDasBlockBodyActiveFields, nil
 		}
 		af := make([]bool, beaconBlockBodyFieldCount)
 		for i := range af {

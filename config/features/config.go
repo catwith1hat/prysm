@@ -490,7 +490,7 @@ func ValidateNetworkFlags(ctx *cli.Context) error {
 func RejectAttesterSlashings(epoch primitives.Epoch) bool {
 	cfg := params.BeaconConfig()
 	// Spec: EIP8560, Izar turns attester slashings back on.
-	return Get().RejectAttesterSlashings && epoch >= cfg.AttesterSlashingsDisabledEpoch && epoch < cfg.PQForkEpoch
+	return Get().RejectAttesterSlashings && epoch >= cfg.AttesterSlashingsDisabledEpoch && epoch < cfg.PQForkEpoch && epoch < cfg.PQDasForkEpoch
 }
 
 // BlacklistedBlock returns weather the given block root belongs to the list of blacklisted roots.

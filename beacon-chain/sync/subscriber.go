@@ -240,13 +240,19 @@ func (s *Service) registerSubscribers(nse params.NetworkScheduleEntry) bool {
 		return false
 	}
 	// PQ removes aggregates, voluntary exits, sync committees and BLS to execution changes from gossip.
+	// PQ-DAS removes aggregates and sync committees, but keeps voluntary exits and BLS to execution changes.
+	isPQDas := nse.Epoch >= params.BeaconConfig().PQDasForkEpoch
 	beforePQ := nse.Epoch < params.BeaconConfig().PQForkEpoch
 	globals := []globalTopic{
 		{p2p.BlockSubnetTopicFormat, s.validateBeaconBlockPubSub, s.beaconBlockSubscriber},
 	}
-	if beforePQ {
+	if beforePQ && !isPQDas {
 		globals = append(globals,
 			globalTopic{p2p.AggregateAndProofSubnetTopicFormat, s.validateAggregateAndProof, s.beaconAggregateProofSubscriber},
+		)
+	}
+	if beforePQ || isPQDas {
+		globals = append(globals,
 			globalTopic{p2p.ExitSubnetTopicFormat, s.validateVoluntaryExit, s.voluntaryExitSubscriber},
 		)
 	}
@@ -276,7 +282,7 @@ func (s *Service) registerSubscribers(nse params.NetworkScheduleEntry) bool {
 
 	// New gossip topic in Altair
 	if params.BeaconConfig().AltairForkEpoch <= nse.Epoch {
-		if beforePQ {
+		if beforePQ && !isPQDas {
 			globals = append(globals, globalTopic{
 				p2p.SyncContributionAndProofSubnetTopicFormat,
 				s.validateSyncContributionAndProof,
@@ -302,7 +308,7 @@ func (s *Service) registerSubscribers(nse params.NetworkScheduleEntry) bool {
 	}
 
 	// New gossip topic in Capella
-	if params.BeaconConfig().CapellaForkEpoch <= nse.Epoch && beforePQ {
+	if params.BeaconConfig().CapellaForkEpoch <= nse.Epoch && (beforePQ || isPQDas) {
 		globals = append(globals, globalTopic{
 			p2p.BlsToExecutionChangeSubnetTopicFormat,
 			s.validateBlsToExecutionChange,
@@ -840,9 +846,18 @@ func (s *Service) samplingSize() (uint64, error) {
 
 func (s *Service) persistentAndAggregatorSubnetIndices(currentSlot primitives.Slot) map[uint64]bool {
 	// PQ has no aggregator registration to put a node on a subnet, so every node joins all of them.
-	if epoch := slots.ToEpoch(currentSlot); epoch >= params.BeaconConfig().PQForkEpoch {
+	if epoch := slots.ToEpoch(currentSlot); epoch >= params.BeaconConfig().PQForkEpoch && epoch < params.BeaconConfig().PQDasForkEpoch {
 		subnets := make(map[uint64]bool)
 		for i := range params.BeaconConfig().AttestationSubnetCountAtEpoch(epoch) {
+			subnets[i] = true
+		}
+		return subnets
+	}
+	if epoch := slots.ToEpoch(currentSlot); epoch >= params.BeaconConfig().PQDasForkEpoch {
+		subnets := make(map[uint64]bool)
+		count := params.BeaconConfig().AttestationSubnetCountAtEpoch(epoch)
+		perNode := min(params.BeaconConfig().SubnetsPerNodePQDas, count)
+		for i := range perNode {
 			subnets[i] = true
 		}
 		return subnets

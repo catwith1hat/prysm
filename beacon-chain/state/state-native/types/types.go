@@ -140,6 +140,28 @@ func (f FieldIndex) String() string {
 		return "attestingSets"
 	case CoreEntryBalance:
 		return "coreEntryBalance"
+	case AuditedSlots:
+		return "auditedSlots"
+	case PreviousRoundTargetVotes:
+		return "previousRoundTargetVotes"
+	case CurrentRoundTargetVotes:
+		return "currentRoundTargetVotes"
+	case CurrentFFGRound:
+		return "currentFfgRound"
+	case PreviousRoundStartEpoch:
+		return "previousRoundStartEpoch"
+	case CurrentRoundStartEpoch:
+		return "currentRoundStartEpoch"
+	case PreviousRoundTargetRoot:
+		return "previousRoundTargetRoot"
+	case CurrentRoundTargetRoot:
+		return "currentRoundTargetRoot"
+	case PreviousJustifiedRound:
+		return "previousJustifiedRound"
+	case CurrentJustifiedRound:
+		return "currentJustifiedRound"
+	case FinalizedRound:
+		return "finalizedRound"
 	default:
 		return fmt.Sprintf("unknown field index number: %d", f)
 	}
@@ -249,6 +271,28 @@ func (f FieldIndex) RealPosition() int {
 		return 48
 	case CoreEntryBalance:
 		return 49
+	case AuditedSlots:
+		return 46
+	case PreviousRoundTargetVotes:
+		return 47
+	case CurrentRoundTargetVotes:
+		return 48
+	case CurrentFFGRound:
+		return 49
+	case PreviousRoundStartEpoch:
+		return 50
+	case CurrentRoundStartEpoch:
+		return 51
+	case PreviousRoundTargetRoot:
+		return 52
+	case CurrentRoundTargetRoot:
+		return 53
+	case PreviousJustifiedRound:
+		return 54
+	case CurrentJustifiedRound:
+		return 55
+	case FinalizedRound:
+		return 56
 	default:
 		return -1
 	}
@@ -327,6 +371,17 @@ const (
 	BuilderPQRegistrations        // Heze: EIP-8483
 	AttestingSets
 	CoreEntryBalance
+	AuditedSlots              // PQ-DAS
+	PreviousRoundTargetVotes  // PQ-DAS
+	CurrentRoundTargetVotes   // PQ-DAS
+	CurrentFFGRound           // PQ-DAS
+	PreviousRoundStartEpoch   // PQ-DAS
+	CurrentRoundStartEpoch    // PQ-DAS
+	PreviousRoundTargetRoot   // PQ-DAS
+	CurrentRoundTargetRoot    // PQ-DAS
+	PreviousJustifiedRound    // PQ-DAS
+	CurrentJustifiedRound     // PQ-DAS
+	FinalizedRound            // PQ-DAS
 )
 
 // Enumerator keeps track of the number of states created since the node's start.

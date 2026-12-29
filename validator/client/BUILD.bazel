@@ -23,6 +23,7 @@ go_library(
         "metrics_pq.go",
         "payload_attestation.go",
         "payload_availability.go",
+        "pq_das.go",
         "pq_duties.go",
         "pq_keys.go",
         "pq_registrations.go",

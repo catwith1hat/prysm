@@ -11,3 +11,7 @@ func NewAttestationCommitteeBits() bitfield.Bitvector4 {
 func NewAttestationCommitteeBitsPQ() bitfield.Bitvector4 {
 	return bitfield.NewBitvector4()
 }
+
+func NewAttestationCommitteeBitsPQDas() bitfield.Bitvector64 {
+	return bitfield.NewBitvector64()
+}

@@ -58,6 +58,17 @@ types:
       BuilderExits: {type: "ProgressiveList"}
       ValidatorPqRegistrations: {type: "ProgressiveList"}
       BuilderPqRegistrations: {type: "ProgressiveList"}
+  - name: "ExecutionRequestsPQDas"
+    progressive: {}
+    fields:
+      Deposits: {type: "ProgressiveList", unbounded: true}
+      Withdrawals: {type: "ProgressiveList"}
+      Consolidations: {type: "ProgressiveList"}
+      BuilderDeposits: {type: "ProgressiveList"}
+      BuilderExits: {type: "ProgressiveList"}
+      ValidatorPqRegistrations: {type: "ProgressiveList"}
+      BuilderPqRegistrations: {type: "ProgressiveList"}
   - name: "ValidatorPQRegistrationRequest"
+  - name: "ValidatorPQRegistrationRequestPQDas"
   - name: "Withdrawal"
   - name: "WithdrawalRequest"

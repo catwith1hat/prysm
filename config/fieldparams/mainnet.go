@@ -67,4 +67,15 @@ const (
 	PTCSizePQ              = 32
 	AttestingSetEpochs     = 3
 	MaxPayloadAttestations = 4 // MaxPayloadAttestations is the maximum number of payload attestations in a block.
+
+	// Introduced in PQ-DAS network upgrade.
+	PTCSizePQDas                = 32
+	MaxCommitteesPerSlotPQDas   = 256
+	CommitteeBitsPQDasBytes     = 32
+	MaxAttestingIndicesPQDas    = 2048 * 256
+	MaxAttestationsPQDas        = 16
+	MaxAttesterSlashingsPQDas   = 64
+	VRFProofSize                = VRFProofLength * VRFNodeLength // 33 * 40 = 1320
+	PQDasSubnetCount            = 128
+	PQDasAttnetsBytes           = 16
 )

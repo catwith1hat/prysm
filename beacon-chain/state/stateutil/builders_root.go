@@ -7,6 +7,11 @@ import (
 	"github.com/OffchainLabs/prysm/v7/runtime/version"
 )
 
+// BuildersRootPQDas computes the progressive SSZ root of PQ-DAS builders.
+func BuildersRootPQDas(slice []*ethpb.Builder, pqData []BuilderPQDasData) ([32]byte, error) {
+	return ssz.SliceRootProgressive(BuildersToProtoPQDas(slice, pqData))
+}
+
 // BuildersRoot computes the SSZ root of a slice of Builder.
 func BuildersRoot(stateVersion int, slice []*ethpb.Builder) ([32]byte, error) {
 	if stateVersion == version.PQ {

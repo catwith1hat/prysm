@@ -16,7 +16,7 @@ import (
 )
 
 func (b *BeaconState) VrfRootAtIndex(idx primitives.ValidatorIndex) ([fieldparams.VRFNodeLength]byte, error) {
-	if b.version != version.PQ {
+	if b.version != version.PQ && b.version != version.PQDas {
 		return [fieldparams.VRFNodeLength]byte{}, errNotSupported("VrfRootAtIndex", b.version)
 	}
 	b.lock.RLock()

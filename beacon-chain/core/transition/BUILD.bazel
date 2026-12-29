@@ -31,6 +31,7 @@ go_library(
         "//beacon-chain/core/helpers:go_default_library",
         "//beacon-chain/core/heze:go_default_library",
         "//beacon-chain/core/pq:go_default_library",
+        "//beacon-chain/core/pq_das:go_default_library",
         "//beacon-chain/core/requests:go_default_library",
         "//beacon-chain/core/time:go_default_library",
         "//beacon-chain/core/validators:go_default_library",

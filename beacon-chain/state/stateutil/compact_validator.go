@@ -5,10 +5,11 @@ import (
 	"encoding/binary"
 	"fmt"
 
+	"github.com/OffchainLabs/methodical-ssz/ssz"
 	fieldparams "github.com/OffchainLabs/prysm/v7/config/fieldparams"
 	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
 	"github.com/OffchainLabs/prysm/v7/crypto/hash"
-	"github.com/OffchainLabs/prysm/v7/encoding/ssz"
+	prysmssz "github.com/OffchainLabs/prysm/v7/encoding/ssz"
 	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
 )
 
@@ -28,6 +29,9 @@ type CompactValidator struct {
 	MaxEffectiveBalance        uint64
 	Slashed                    bool // 1 byte
 	PQ                         bool
+	PQDas                      bool
+	PQPubkey                   [fieldparams.XMSSPubkeyLength]byte
+	PQActivationEpoch          primitives.Epoch
 	Version                    uint8
 }
 
@@ -101,10 +105,13 @@ func (cv *CompactValidator) Root() ([32]byte, error) {
 	}
 
 	if cv.PQ {
-		return ssz.ContainerRootProgressive(fieldRoots, validatorPQActiveFields)
+		return prysmssz.ContainerRootProgressive(fieldRoots, validatorPQActiveFields)
+	}
+	if cv.PQDas {
+		return prysmssz.ContainerRootProgressive(fieldRoots, validatorPQDasActiveFields)
 	}
 
-	return ssz.BitwiseMerkleize(fieldRoots, uint64(len(fieldRoots)), uint64(len(fieldRoots)))
+	return prysmssz.BitwiseMerkleize(fieldRoots, uint64(len(fieldRoots)), uint64(len(fieldRoots)))
 }
 
 // fieldRoots computes the field roots of a CompactValidator
@@ -156,6 +163,15 @@ func (cv *CompactValidator) fieldRoots() ([][32]byte, error) {
 			activationEligibilityBuf, activationBuf, exitBuf, withdrawalBuf,
 		}, nil
 	}
+	if cv.PQDas {
+		var pqActivationBuf [32]byte
+		binary.LittleEndian.PutUint64(pqActivationBuf[:8], uint64(cv.PQActivationEpoch))
+		return [][32]byte{
+			pubKeyRoot, withdrawCreds, effectiveBalanceBuf, slashBuf,
+			activationEligibilityBuf, activationBuf, exitBuf, withdrawalBuf,
+			bytes40Root(cv.PQPubkey[:]), bytes40Root(cv.VrfRoot[:]), pqActivationBuf,
+		}, nil
+	}
 
 	return [][32]byte{
 		pubKeyRoot, withdrawCreds, effectiveBalanceBuf, slashBuf,
@@ -169,6 +185,7 @@ const (
 )
 
 var validatorPQActiveFields = []bool{true, true, true, true, true, true, true, true, true, true, true}
+var validatorPQDasActiveFields = []bool{true, true, true, true, true, true, true, true, true, true, true}
 
 // A PQ validator keeps its address as 0x01 credentials so the shared withdrawal and request code reads it unchanged.
 func ExecutionAddressCredentials(address []byte) [32]byte {
@@ -294,7 +311,7 @@ func AttestingSetsRoot(sets []*ethpb.AttestingSet) ([32]byte, error) {
 		}
 		roots[i] = r
 	}
-	return ssz.MerkleizeVector(roots, uint64(len(roots))), nil
+	return prysmssz.MerkleizeVector(roots, uint64(len(roots))), nil
 }
 
 func AggregationCommitteeWindowRoot(window []*ethpb.AggregationCommittees) ([32]byte, error) {
@@ -309,5 +326,139 @@ func AggregationCommitteeWindowRoot(window []*ethpb.AggregationCommittees) ([32]
 		}
 		roots[i] = r
 	}
-	return ssz.MerkleizeVector(roots, uint64(len(roots))), nil
+	return prysmssz.MerkleizeVector(roots, uint64(len(roots))), nil
+}
+
+// BuilderPQDasData holds the PQ-DAS extension fields for a Builder.
+type BuilderPQDasData struct {
+	PQPubkey          [fieldparams.XMSSPubkeyLength]byte
+	PQActivationEpoch primitives.Epoch
+}
+
+func CompactValidatorsFromProtoPQDas(validators []*ethpb.ValidatorPQDas) []CompactValidator {
+	compactValidators := make([]CompactValidator, len(validators))
+	for i, v := range validators {
+		if v == nil {
+			continue
+		}
+		var pubkey [fieldparams.BLSPubkeyLength]byte
+		copy(pubkey[:], v.PublicKey)
+		var wc [32]byte
+		copy(wc[:], v.WithdrawalCredentials)
+		var pqPubkey [fieldparams.XMSSPubkeyLength]byte
+		copy(pqPubkey[:], v.PqPubkey)
+		var vrfRoot [fieldparams.VRFNodeLength]byte
+		copy(vrfRoot[:], v.VrfRoot)
+		compactValidators[i] = CompactValidator{
+			PublicKey:                  pubkey,
+			WithdrawalCredentials:      wc,
+			EffectiveBalance:           v.EffectiveBalance,
+			Slashed:                    v.Slashed,
+			ActivationEligibilityEpoch: v.ActivationEligibilityEpoch,
+			ActivationEpoch:            v.ActivationEpoch,
+			ExitEpoch:                  v.ExitEpoch,
+			WithdrawableEpoch:          v.WithdrawableEpoch,
+			PQDas:                      true,
+			PQPubkey:                   pqPubkey,
+			VrfRoot:                    vrfRoot,
+			PQActivationEpoch:          v.PqActivationEpoch,
+		}
+	}
+	return compactValidators
+}
+
+func CompactValidatorsToProtoPQDas(compactValidators []CompactValidator) []*ethpb.ValidatorPQDas {
+	validators := make([]*ethpb.ValidatorPQDas, len(compactValidators))
+	for i := range compactValidators {
+		cv := &compactValidators[i]
+		validators[i] = &ethpb.ValidatorPQDas{
+			PublicKey:                  bytes.Clone(cv.PublicKey[:]),
+			WithdrawalCredentials:      bytes.Clone(cv.WithdrawalCredentials[:]),
+			EffectiveBalance:           cv.EffectiveBalance,
+			Slashed:                    cv.Slashed,
+			ActivationEligibilityEpoch: cv.ActivationEligibilityEpoch,
+			ActivationEpoch:            cv.ActivationEpoch,
+			ExitEpoch:                  cv.ExitEpoch,
+			WithdrawableEpoch:          cv.WithdrawableEpoch,
+			PqPubkey:                   bytes.Clone(cv.PQPubkey[:]),
+			VrfRoot:                    bytes.Clone(cv.VrfRoot[:]),
+			PqActivationEpoch:          cv.PQActivationEpoch,
+		}
+	}
+	return validators
+}
+
+func BuildersFromProtoPQDas(builders []*ethpb.BuilderPQDas) ([]*ethpb.Builder, []BuilderPQDasData) {
+	out := make([]*ethpb.Builder, len(builders))
+	pqData := make([]BuilderPQDasData, len(builders))
+	for i, b := range builders {
+		if b == nil {
+			continue
+		}
+		out[i] = &ethpb.Builder{
+			Pubkey:            bytes.Clone(b.Pubkey),
+			Version:           bytes.Clone(b.Version),
+			ExecutionAddress:  bytes.Clone(b.ExecutionAddress),
+			Balance:           b.Balance,
+			DepositEpoch:      b.DepositEpoch,
+			WithdrawableEpoch: b.WithdrawableEpoch,
+		}
+		copy(pqData[i].PQPubkey[:], b.PqPubkey)
+		pqData[i].PQActivationEpoch = b.PqActivationEpoch
+	}
+	return out, pqData
+}
+
+func BuildersToProtoPQDas(builders []*ethpb.Builder, pqData []BuilderPQDasData) []*ethpb.BuilderPQDas {
+	out := make([]*ethpb.BuilderPQDas, len(builders))
+	for i, b := range builders {
+		if b == nil {
+			continue
+		}
+		var pqPubkey []byte
+		var pqAct primitives.Epoch
+		if i < len(pqData) {
+			pqPubkey = bytes.Clone(pqData[i].PQPubkey[:])
+			pqAct = pqData[i].PQActivationEpoch
+		} else {
+			pqPubkey = make([]byte, fieldparams.XMSSPubkeyLength)
+		}
+		out[i] = &ethpb.BuilderPQDas{
+			Pubkey:            bytes.Clone(b.Pubkey),
+			Version:           bytes.Clone(b.Version),
+			ExecutionAddress:  bytes.Clone(b.ExecutionAddress),
+			Balance:           b.Balance,
+			DepositEpoch:      b.DepositEpoch,
+			WithdrawableEpoch: b.WithdrawableEpoch,
+			PqPubkey:          pqPubkey,
+			PqActivationEpoch: pqAct,
+		}
+	}
+	return out
+}
+
+func AuditedSlotsRoot(slots []*ethpb.AuditedSlot) ([32]byte, error) {
+	roots := make([][32]byte, len(slots))
+	for i, entry := range slots {
+		if entry == nil {
+			return [32]byte{}, fmt.Errorf("invalid audited slot at position %d", i)
+		}
+		r, err := entry.HashTreeRoot()
+		if err != nil {
+			return [32]byte{}, err
+		}
+		roots[i] = r
+	}
+	return prysmssz.MerkleizeVector(roots, uint64(len(roots))), nil
+}
+
+// RoundTargetVotesRoot computes the progressive bitlist root (SSZ ProgressiveBitlist).
+func RoundTargetVotesRoot(bits []byte) ([32]byte, error) {
+	if len(bits) == 0 {
+		return [32]byte{}, ssz.ErrEmptyBitlist
+	}
+	hh := ssz.DefaultHasherPool.Get()
+	defer ssz.DefaultHasherPool.Put(hh)
+	hh.PutProgressiveBitlist(bits)
+	return hh.HashRoot()
 }

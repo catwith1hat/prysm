@@ -56,6 +56,10 @@ func (s *Server) ListAttestationsV2(w http.ResponseWriter, r *http.Request) {
 	if rawSlot == "" {
 		v = slots.ToForkVersion(s.TimeFetcher.CurrentSlot())
 	}
+	if v == version.PQDas {
+		s.listAttestationsPQDas(w, rawSlot, slot, rawCommitteeIndex, committeeIndex)
+		return
+	}
 
 	var attestations []eth.Att
 	if features.Get().EnableExperimentalAttestationPool {
@@ -148,7 +152,11 @@ func (s *Server) SubmitAttestationsV2(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	if v >= version.PQ {
+	if v == version.PQDas {
+		s.submitAttestationsPQDas(ctx, w, r)
+		return
+	}
+	if v == version.PQ {
 		s.submitAttestationsPQ(ctx, w, r)
 		return
 	}
@@ -981,7 +989,7 @@ func (s *Server) SubmitPayloadAttestations(w http.ResponseWriter, r *http.Reques
 		return
 	}
 
-	if v, err := version.FromString(versionHeader); err == nil && v >= version.PQ {
+	if v, err := version.FromString(versionHeader); err == nil && v == version.PQ {
 		s.submitPayloadAttestationsPQ(ctx, w, r)
 		return
 	}

@@ -148,6 +148,25 @@ message MetaDataV3 {
 
 /*
  Spec Definition:
+ MetaData (PQ-DAS)
+ (
+ seq_number: uint64
+ attnets: Bitvector[PQ_DAS_SUBNET_COUNT]
+ custody_group_count: uint64
+ )
+*/
+message MetaDataV4 {
+  uint64 seq_number = 1;
+  bytes attnets = 2 [
+    (ethereum.eth.ext.ssz_size) = "16",
+    (ethereum.eth.ext.cast_type) =
+        "github.com/OffchainLabs/go-bitfield.Bitvector128"
+  ];
+  uint64 custody_group_count = 3;
+}
+
+/*
+ Spec Definition:
  (
   start_slot: Slot
   count: uint64

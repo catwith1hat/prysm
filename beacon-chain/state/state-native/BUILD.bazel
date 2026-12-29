@@ -32,6 +32,7 @@ go_library(
         "metrics_gloas.go",
         "multi_value_slices.go",
         "pq.go",
+        "pq_das.go",
         "proofs.go",
         "readonly_validator.go",
         "setters_attestation.go",

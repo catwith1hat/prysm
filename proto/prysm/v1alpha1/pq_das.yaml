@@ -1,0 +1,61 @@
+package: "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
+types:
+  - name: "AuditedSlot"
+  - name: "AttestationPQDas"
+    progressive: {}
+    fields:
+      AggregationBits: {type: "ProgressiveBitlist"}
+      Signatures:      {type: "ProgressiveList"}
+  - name: "AttesterSlashingPQDas"
+  - name: "BeaconBlockBodyPQDas"
+    progressive:
+      inactive_indices: [8, 11]
+    fields:
+      ProposerSlashings:     {type: "ProgressiveList"}
+      AttesterSlashings:     {type: "ProgressiveList"}
+      Attestations:          {type: "ProgressiveList"}
+      Deposits:              {type: "ProgressiveList"}
+      VoluntaryExits:        {type: "ProgressiveList"}
+      BlsToExecutionChanges: {type: "ProgressiveList"}
+  - name: "BeaconBlockContentsPQDas"
+  - name: "BeaconBlockPQDas"
+  - name: "BeaconStatePQDas"
+    progressive:
+      inactive_indices: [22, 23]
+    fields:
+      Validators:                 {type: "ProgressiveList"}
+      Balances:                   {type: "ProgressiveList"}
+      PreviousEpochParticipation: {type: "ProgressiveList"}
+      CurrentEpochParticipation:  {type: "ProgressiveList"}
+      InactivityScores:           {type: "ProgressiveList"}
+      PendingDeposits:            {type: "ProgressiveList"}
+      PendingPartialWithdrawals:  {type: "ProgressiveList"}
+      PendingConsolidations:      {type: "ProgressiveList"}
+      Builders:                   {type: "ProgressiveList"}
+      BuilderPendingWithdrawals:  {type: "ProgressiveList"}
+      PayloadExpectedWithdrawals: {type: "ProgressiveList"}
+      PreviousRoundTargetVotes:   {type: "ProgressiveBitlist"}
+      CurrentRoundTargetVotes:    {type: "ProgressiveBitlist"}
+  - name: "BlindedExecutionPayloadEnvelopePQDas"
+  - name: "BuilderPQDas"
+    progressive: {}
+  - name: "ExecutionPayloadEnvelopePQDas"
+    progressive: {}
+  - name: "IndexedAttestationPQDas"
+    progressive: {}
+    fields:
+      AttestingIndices: {type: "ProgressiveList"}
+      Signatures:       {type: "ProgressiveList"}
+  - name: "PayloadAttestationMessagePQDas"
+  - name: "ProposerSlashingPQDas"
+  - name: "SignedBeaconBlockHeaderPQDas"
+  - name: "SignedBeaconBlockPQDas"
+  - name: "SignedBlindedExecutionPayloadEnvelopePQDas"
+  - name: "SignedExecutionPayloadBidPQDas"
+  - name: "SignedExecutionPayloadEnvelopePQDas"
+  - name: "SignedProposerPreferencesPQDas"
+  - name: "SignedVoluntaryExitPQDas"
+  - name: "SingleAttestationPQDas"
+  - name: "SingleAttestationSubmissionPQDas"
+  - name: "ValidatorPQDas"
+    progressive: {}

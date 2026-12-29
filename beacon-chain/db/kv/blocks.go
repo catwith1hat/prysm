@@ -1208,6 +1208,11 @@ func unmarshalBlock(_ context.Context, enc []byte) (interfaces.ReadOnlySignedBea
 		if err := rawBlock.UnmarshalSSZ(enc[len(gloasKey):]); err != nil {
 			return nil, errors.Wrap(err, "could not unmarshal Gloas block")
 		}
+	case hasPQDasKey(enc):
+		rawBlock = &ethpb.SignedBeaconBlockPQDas{}
+		if err := rawBlock.UnmarshalSSZ(enc[len(pqDasKey):]); err != nil {
+			return nil, errors.Wrap(err, "could not unmarshal PQ-DAS block")
+		}
 	case hasPQKey(enc):
 		rawBlock = &ethpb.SignedBeaconBlockPQ{}
 		if err := rawBlock.UnmarshalSSZ(enc[len(pqKey):]); err != nil {
@@ -1248,11 +1253,15 @@ func encodeBlock(blk interfaces.ReadOnlySignedBeaconBlock) ([]byte, error) {
 func keyForBlock(blk interfaces.ReadOnlySignedBeaconBlock) ([]byte, error) {
 	v := blk.Version()
 
+	if v == version.PQDas {
+		return pqDasKey, nil
+	}
+
 	if v == version.PQ {
 		return pqKey, nil
 	}
 
-	if v >= version.Heze {
+	if v == version.Heze {
 		return hezeKey, nil
 	}
 

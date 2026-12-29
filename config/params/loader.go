@@ -282,6 +282,8 @@ func ConfigToYaml(cfg *BeaconChainConfig) []byte {
 		fmt.Sprintf("GLOAS_FORK_EPOCH: %d", cfg.GloasForkEpoch),
 		fmt.Sprintf("IZAR_FORK_VERSION: %#x", cfg.PQForkVersion),
 		fmt.Sprintf("IZAR_FORK_EPOCH: %d", cfg.PQForkEpoch),
+		fmt.Sprintf("PQ_DAS_FORK_VERSION: %#x", cfg.PQDasForkVersion),
+		fmt.Sprintf("PQ_DAS_FORK_EPOCH: %d", cfg.PQDasForkEpoch),
 		fmt.Sprintf("HEZE_FORK_VERSION: %#x", cfg.HezeForkVersion),
 		fmt.Sprintf("HEZE_FORK_EPOCH: %d", cfg.HezeForkEpoch),
 		fmt.Sprintf("EPOCHS_PER_SUBNET_SUBSCRIPTION: %d", cfg.EpochsPerSubnetSubscription),

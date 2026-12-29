@@ -17,6 +17,7 @@ const (
 	Gloas
 	Heze
 	PQ
+	PQDas
 )
 
 var versionToString = map[int]string{
@@ -30,6 +31,7 @@ var versionToString = map[int]string{
 	Gloas:     "gloas",
 	Heze:      "heze",
 	PQ:        "izar",
+	PQDas:     "pq_das",
 }
 
 // stringToVersion and allVersions are populated in init()

@@ -5,6 +5,7 @@ go_library(
     srcs = [
         "metadata.go",
         "metadata_pq.go",
+        "metadata_pq_das.go",
     ],
     importpath = "github.com/OffchainLabs/prysm/v7/consensus-types/wrapper",
     visibility = ["//visibility:public"],

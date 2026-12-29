@@ -162,7 +162,7 @@ func (s *Server) submitProposerPreferencesPQ(w http.ResponseWriter, r *http.Requ
 	}
 	currentEpoch := slots.ToEpoch(s.TimeFetcher.CurrentSlot())
 	// The head state keeps BLS keys until the first PQ block, the XMSS keys come from it advanced over the upgrade.
-	if st.Version() < version.PQ && isPQEpoch(currentEpoch) {
+	if st.Version() != version.PQ && st.Version() != version.PQDas && isPQEpoch(currentEpoch) {
 		if st, err = s.Stater.StateByEpoch(ctx, currentEpoch); err != nil {
 			httputil.HandleError(w, "Could not get state: "+err.Error(), http.StatusInternalServerError)
 			return

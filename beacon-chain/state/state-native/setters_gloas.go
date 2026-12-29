@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/state-native/types"
@@ -422,6 +423,23 @@ func (b *BeaconState) addBuilderFromDepositAtEpoch(pubkey [fieldparams.BLSPubkey
 	}
 	b.builderIdxMap[pubkey] = index
 	b.builders = builders
+	if b.version == version.PQDas {
+		pqData := b.builderPQDasData
+		if len(pqData) <= int(index) {
+			next := make([]stateutil.BuilderPQDasData, len(builders))
+			for i := range next {
+				next[i].PQActivationEpoch = params.BeaconConfig().FarFutureEpoch
+			}
+			copy(next, pqData)
+			pqData = next
+		} else {
+			pqData = slices.Clone(pqData)
+		}
+		pqData[index] = stateutil.BuilderPQDasData{
+			PQActivationEpoch: params.BeaconConfig().FarFutureEpoch,
+		}
+		b.builderPQDasData = pqData
+	}
 
 	b.markFieldAsDirty(types.Builders)
 	return index, nil

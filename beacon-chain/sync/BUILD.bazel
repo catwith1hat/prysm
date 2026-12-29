@@ -68,6 +68,7 @@ go_library(
         "validate_aggregate_proof.go",
         "validate_attester_slashing.go",
         "validate_beacon_attestation.go",
+        "validate_beacon_attestation_pq_das.go",
         "validate_beacon_block_gloas.go",
         "validate_beacon_blocks.go",
         "validate_blob.go",

@@ -687,7 +687,7 @@ func getBlockFields(b interfaces.ReadOnlySignedBeaconBlock) logrus.Fields {
 // it creates and broadcasts a proposer slashing object after verification.
 func (s *Service) detectAndBroadcastEquivocation(ctx context.Context, blk interfaces.ReadOnlySignedBeaconBlock, receivedTime time.Time) error {
 	// Proposer slashings are not built on PQ yet.
-	if blk.Version() == version.PQ {
+	if blk.Version() == version.PQ || blk.Version() == version.PQDas {
 		return nil
 	}
 	slot := blk.Block().Slot()

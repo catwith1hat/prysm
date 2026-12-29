@@ -198,6 +198,19 @@ func (b *SignedBeaconBlock) Proto() (proto.Message, error) { // nolint:gocognit
 			Block:     block,
 			Signature: b.xmssSignature,
 		}, nil
+	case version.PQDas:
+		var block *eth.BeaconBlockPQDas
+		if blockMessage != nil {
+			var ok bool
+			block, ok = blockMessage.(*eth.BeaconBlockPQDas)
+			if !ok {
+				return nil, errIncorrectBlockVersion
+			}
+		}
+		return &eth.SignedBeaconBlockPQDas{
+			Message:   block,
+			Signature: b.xmssSignature,
+		}, nil
 	case version.Gloas:
 		var block *eth.BeaconBlockGloas
 		if blockMessage != nil {
@@ -448,6 +461,22 @@ func (b *BeaconBlock) Proto() (proto.Message, error) { // nolint:gocognit
 			}
 		}
 		return &eth.BeaconBlockPQ{
+			Slot:          b.slot,
+			ProposerIndex: b.proposerIndex,
+			ParentRoot:    b.parentRoot[:],
+			StateRoot:     b.stateRoot[:],
+			Body:          body,
+		}, nil
+	case version.PQDas:
+		var body *eth.BeaconBlockBodyPQDas
+		if bodyMessage != nil {
+			var ok bool
+			body, ok = bodyMessage.(*eth.BeaconBlockBodyPQDas)
+			if !ok {
+				return nil, errIncorrectBodyVersion
+			}
+		}
+		return &eth.BeaconBlockPQDas{
 			Slot:          b.slot,
 			ProposerIndex: b.proposerIndex,
 			ParentRoot:    b.parentRoot[:],
@@ -764,6 +793,20 @@ func (b *BeaconBlockBody) Proto() (proto.Message, error) {
 			Attestations:              b.attestationsPQ,
 			SignedExecutionPayloadBid: b.signedExecutionPayloadBidPQ,
 			ParentExecutionRequests:   b.parentExecutionRequestsPQ,
+		}, nil
+	case version.PQDas:
+		return &eth.BeaconBlockBodyPQDas{
+			RandaoReveal:              b.vrfProof,
+			Eth1Data:                  b.eth1Data,
+			Graffiti:                  b.graffiti[:],
+			ProposerSlashings:         b.proposerSlashingsPQDas,
+			AttesterSlashings:         b.attesterSlashingsPQDas,
+			Attestations:              b.attestationsPQDas,
+			Deposits:                  b.deposits,
+			VoluntaryExits:            b.voluntaryExitsPQDas,
+			BlsToExecutionChanges:     b.blsToExecutionChanges,
+			SignedExecutionPayloadBid: b.signedExecutionPayloadBidPQDas,
+			ParentExecutionRequests:   b.parentExecutionRequestsPQDas,
 		}, nil
 	case version.Gloas:
 		return &eth.BeaconBlockBodyGloas{

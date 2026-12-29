@@ -162,16 +162,18 @@ func (s *Service) allTopics() []topic {
 	// for the subnet (see how this is used in allSubnetsBelow). These are not directly returned by the method,
 	// they are copied and modified for each digest where they apply based on the start and end epochs.
 	empty := [4]byte{0, 0, 0, 0} // empty digest for templates, replaced by real digests in per-fork copies.
+	aggEnd := min(cfg.PQForkEpoch, cfg.PQDasForkEpoch)
 	templates := []topic{
 		newTopic(genesis, future, empty, GossipBlockMessage),
-		newTopic(genesis, cfg.PQForkEpoch, empty, GossipAggregateAndProofMessage),
+		newTopic(genesis, aggEnd, empty, GossipAggregateAndProofMessage),
 		newTopic(genesis, future, empty, GossipExitMessage),
 		newTopic(genesis, future, empty, GossipProposerSlashingMessage),
 		newTopic(genesis, future, empty, GossipAttesterSlashingMessage),
-		newSubnetTopic(genesis, cfg.PQForkEpoch, empty, GossipAttestationMessage, cfg.AttestationSubnetCount),
-		newSubnetTopic(cfg.PQForkEpoch, future, empty, GossipAttestationMessage, cfg.AttestationSubnetCountPQ),
-		newSubnetTopic(altair, future, empty, GossipSyncCommitteeMessage, cfg.SyncCommitteeSubnetCount),
-		newTopic(altair, future, empty, GossipContributionAndProofMessage),
+		newSubnetTopic(genesis, aggEnd, empty, GossipAttestationMessage, cfg.AttestationSubnetCount),
+		newSubnetTopic(cfg.PQForkEpoch, cfg.PQDasForkEpoch, empty, GossipAttestationMessage, cfg.AttestationSubnetCountPQ),
+		newSubnetTopic(cfg.PQDasForkEpoch, future, empty, GossipAttestationMessage, cfg.PQDasSubnetCount),
+		newSubnetTopic(altair, cfg.PQDasForkEpoch, empty, GossipSyncCommitteeMessage, cfg.SyncCommitteeSubnetCount),
+		newTopic(altair, cfg.PQDasForkEpoch, empty, GossipContributionAndProofMessage),
 		newTopic(altair, future, empty, GossipLightClientOptimisticUpdateMessage),
 		newTopic(altair, future, empty, GossipLightClientFinalityUpdateMessage),
 		newTopic(capella, future, empty, GossipBlsToExecutionChangeMessage),

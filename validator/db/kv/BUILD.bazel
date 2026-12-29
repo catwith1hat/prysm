@@ -4,6 +4,7 @@ go_library(
     name = "go_default_library",
     srcs = [
         "attester_protection.go",
+        "attester_protection_pq_das.go",
         "backup.go",
         "db.go",
         "deprecated_attester_protection.go",

@@ -19,7 +19,7 @@ func ProcessDepositRequests(ctx context.Context, beaconState state.BeaconState, 
 	if len(requests) == 0 {
 		return nil
 	}
-	if beaconState.Version() >= version.PQ {
+	if beaconState.Version() == version.PQ {
 		return processDepositRequestsPQ(beaconState, requests)
 	}
 

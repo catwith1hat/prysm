@@ -72,6 +72,9 @@ func (s *Service) validateCommitteeIndexBeaconAttestation(
 		return pubsub.ValidationReject, err
 	}
 
+	if singlePQDas, ok := m.(*eth.SingleAttestationPQDas); ok {
+		return s.validateSingleAttestationPQDas(ctx, msg, singlePQDas)
+	}
 	att, ok := m.(eth.Att)
 	if !ok {
 		return pubsub.ValidationReject, errWrongMessage
@@ -234,7 +237,7 @@ func (s *Service) validateUnaggregatedAttWithTargetState(ctx context.Context, at
 
 	data := att.GetData()
 	// The head state no longer holds the attesting set of a target two epochs before its own.
-	if data.Target.Epoch >= params.BeaconConfig().PQForkEpoch && data.Target.Epoch+1 < slots.ToEpoch(s.cfg.chain.HeadSlot()) {
+	if data.Target.Epoch >= params.BeaconConfig().PQForkEpoch && data.Target.Epoch < params.BeaconConfig().PQDasForkEpoch && data.Target.Epoch+1 < slots.ToEpoch(s.cfg.chain.HeadSlot()) {
 		return nil, pubsub.ValidationIgnore, nil
 	}
 

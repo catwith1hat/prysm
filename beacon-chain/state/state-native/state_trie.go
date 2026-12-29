@@ -60,6 +60,7 @@ type Container interface {
 		*ethpb.BeaconStateFulu |
 		*ethpb.BeaconStateGloas |
 		*ethpb.BeaconStatePQ |
+		*ethpb.BeaconStatePQDas |
 		*ethpb.BeaconStateHeze
 }
 
@@ -90,6 +91,8 @@ func NewUnsafe[T Container](st T) (state.BeaconState, error) {
 		return newGloas(st)
 	case *ethpb.BeaconStatePQ:
 		return newPQ(st)
+	case *ethpb.BeaconStatePQDas:
+		return newPQDas(st)
 	case *ethpb.BeaconStateHeze:
 		return newHeze(st)
 	default:
@@ -1054,6 +1057,8 @@ func (b *BeaconState) Copy() state.BeaconState {
 		fieldCount = params.BeaconConfig().BeaconStateGloasFieldCount
 	case version.PQ:
 		fieldCount = params.BeaconConfig().BeaconStatePQFieldCount
+	case version.PQDas:
+		fieldCount = params.BeaconConfig().BeaconStatePQDasFieldCount
 	case version.Heze:
 		fieldCount = params.BeaconConfig().BeaconStateHezeFieldCount
 	}
@@ -1074,6 +1079,14 @@ func (b *BeaconState) Copy() state.BeaconState {
 		consolidationBalanceToConsume: b.consolidationBalanceToConsume,
 		earliestConsolidationEpoch:    b.earliestConsolidationEpoch,
 		coreEntryBalance:              b.coreEntryBalance,
+		currentFFGRound:               b.currentFFGRound,
+		previousRoundStartEpoch:       b.previousRoundStartEpoch,
+		currentRoundStartEpoch:        b.currentRoundStartEpoch,
+		previousRoundTargetRoot:       b.previousRoundTargetRoot,
+		currentRoundTargetRoot:        b.currentRoundTargetRoot,
+		previousJustifiedRound:        b.previousJustifiedRound,
+		currentJustifiedRound:         b.currentJustifiedRound,
+		finalizedRound:                b.finalizedRound,
 
 		// Large arrays, infrequently changed, constant size.
 		blockRootsMultiValue:      b.blockRootsMultiValue,
@@ -1086,6 +1099,9 @@ func (b *BeaconState) Copy() state.BeaconState {
 		proposerLookahead:         b.proposerLookahead,
 		ptcWindow:                 b.ptcWindow,
 		attestingSets:             b.attestingSets,
+		auditedSlots:              b.auditedSlots,
+		previousRoundTargetVotes:  b.previousRoundTargetVotes,
+		currentRoundTargetVotes:   b.currentRoundTargetVotes,
 
 		// Large arrays, increases over time.
 		balancesMultiValue:         b.balancesMultiValue,
@@ -1099,6 +1115,7 @@ func (b *BeaconState) Copy() state.BeaconState {
 		pendingPartialWithdrawals:  b.pendingPartialWithdrawals,
 		pendingConsolidations:      b.pendingConsolidations,
 		builders:                   b.builders,
+		builderPQDasData:           b.copyBuilderPQDasData(),
 		validatorPQRegistrations:   b.validatorPQRegistrations,
 		builderPQRegistrations:     b.builderPQRegistrations,
 
@@ -1165,6 +1182,8 @@ func (b *BeaconState) Copy() state.BeaconState {
 		dst.sharedFieldReferences = make(map[types.FieldIndex]*stateutil.Reference, gloasSharedFieldRefCount)
 	case version.PQ:
 		dst.sharedFieldReferences = make(map[types.FieldIndex]*stateutil.Reference, pqSharedFieldRefCount)
+	case version.PQDas:
+		dst.sharedFieldReferences = make(map[types.FieldIndex]*stateutil.Reference, pqDasSharedFieldRefCount)
 	case version.Heze:
 		dst.sharedFieldReferences = make(map[types.FieldIndex]*stateutil.Reference, hezeSharedFieldRefCount)
 	}
@@ -1642,6 +1661,9 @@ func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) 
 	case types.LatestExecutionPayloadBid:
 		return b.latestExecutionPayloadBid.HashTreeRoot()
 	case types.Builders:
+		if b.version == version.PQDas {
+			return stateutil.BuildersRootPQDas(b.builders, b.builderPQDasData)
+		}
 		return stateutil.BuildersRoot(b.version, b.builders)
 	case types.NextWithdrawalBuilderIndex:
 		return ssz.Uint64Root(uint64(b.nextWithdrawalBuilderIndex)), nil
@@ -1666,6 +1688,28 @@ func (b *BeaconState) rootSelector(ctx context.Context, field types.FieldIndex) 
 		return stateutil.AttestingSetsRoot(b.attestingSets)
 	case types.CoreEntryBalance:
 		return ssz.Uint64Root(uint64(b.coreEntryBalance)), nil
+	case types.AuditedSlots:
+		return stateutil.AuditedSlotsRoot(b.auditedSlots)
+	case types.PreviousRoundTargetVotes:
+		return stateutil.RoundTargetVotesRoot(b.previousRoundTargetVotes)
+	case types.CurrentRoundTargetVotes:
+		return stateutil.RoundTargetVotesRoot(b.currentRoundTargetVotes)
+	case types.CurrentFFGRound:
+		return ssz.Uint64Root(b.currentFFGRound), nil
+	case types.PreviousRoundStartEpoch:
+		return ssz.Uint64Root(uint64(b.previousRoundStartEpoch)), nil
+	case types.CurrentRoundStartEpoch:
+		return ssz.Uint64Root(uint64(b.currentRoundStartEpoch)), nil
+	case types.PreviousRoundTargetRoot:
+		return b.previousRoundTargetRoot, nil
+	case types.CurrentRoundTargetRoot:
+		return b.currentRoundTargetRoot, nil
+	case types.PreviousJustifiedRound:
+		return ssz.Uint64Root(b.previousJustifiedRound), nil
+	case types.CurrentJustifiedRound:
+		return ssz.Uint64Root(b.currentJustifiedRound), nil
+	case types.FinalizedRound:
+		return ssz.Uint64Root(b.finalizedRound), nil
 	}
 	return [32]byte{}, errors.New("invalid field index provided")
 }

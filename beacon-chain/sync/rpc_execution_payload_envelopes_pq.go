@@ -49,7 +49,14 @@ func readChunkedROExecutionPayloadEnvelope(
 	if err != nil {
 		return nil, err
 	}
-	if v >= version.PQ {
+	if v == version.PQDas {
+		envelope := &ethpb.SignedExecutionPayloadEnvelopePQDas{}
+		if err := encoding.DecodeWithMaxLength(stream, envelope); err != nil {
+			return nil, errors.Wrap(err, "failed to decode PQ-DAS execution payload envelope from RPC chunk stream")
+		}
+		return blocks.WrappedROSignedExecutionPayloadEnvelopePQDas(envelope)
+	}
+	if v == version.PQ {
 		envelope := &ethpb.SignedExecutionPayloadEnvelopePQ{}
 		if err := encoding.DecodeWithMaxLength(stream, envelope); err != nil {
 			return nil, errors.Wrap(err, "failed to decode execution payload envelope from RPC chunk stream")

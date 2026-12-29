@@ -377,7 +377,7 @@ func TopicFromMessage(msg string, epoch primitives.Epoch) (string, error) {
 
 	cfg := params.BeaconConfig()
 
-	if epoch >= cfg.PQForkEpoch {
+	if epoch >= cfg.PQForkEpoch || epoch >= cfg.PQDasForkEpoch {
 		if version, ok := pqMapping[msg]; ok {
 			return protocolPrefix + msg + version, nil
 		}

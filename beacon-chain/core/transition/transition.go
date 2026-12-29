@@ -19,6 +19,7 @@ import (
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/fulu"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/gloas"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/heze"
+	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/time"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/state"
 	"github.com/OffchainLabs/prysm/v7/config/features"
@@ -79,7 +80,7 @@ func ExecuteStateTransition(
 	}
 
 	// An empty BLS batch verifies as false.
-	if signed.Block().Version() == version.PQ {
+	if signed.Block().Version() == version.PQ || signed.Block().Version() == version.PQDas {
 		return postState, nil
 	}
 
@@ -160,6 +161,11 @@ func ProcessSlot(ctx context.Context, state state.BeaconState) (state.BeaconStat
 		index := uint64((state.Slot() + 1) % params.BeaconConfig().SlotsPerHistoricalRoot)
 		if err := state.UpdateExecutionPayloadAvailabilityAtIndex(index, 0x0); err != nil {
 			return nil, err
+		}
+	}
+	if state.Version() == version.PQDas {
+		if err := pq_das.CaptureRoundTargetRoot(state, prevBlockRoot); err != nil {
+			return nil, errors.Wrap(err, "could not capture PQ-DAS round target root")
 		}
 	}
 
@@ -341,7 +347,11 @@ func ProcessEpoch(ctx context.Context, state state.BeaconState) (state.BeaconSta
 
 	var err error
 	if time.CanProcessEpoch(state) {
-		if state.Version() >= version.Gloas {
+		if state.Version() == version.PQDas {
+			if err = pq_das.ProcessEpoch(ctx, state); err != nil {
+				return nil, errors.Wrap(err, "could not process pq_das epoch")
+			}
+		} else if state.Version() >= version.Gloas {
 			if err = processEpochGloas(ctx, state); err != nil {
 				return nil, errors.Wrap(err, fmt.Sprintf("could not process %s epoch", version.String(state.Version())))
 			}
@@ -459,6 +469,15 @@ func UpgradeState(ctx context.Context, state state.BeaconState) (state.BeaconSta
 		upgraded = true
 	}
 
+	if time.CanUpgradeTo(slot, cfg.PQDasForkEpoch) {
+		state, err = pq_das.UpgradeToPQDas(ctx, state)
+		if err != nil {
+			tracing.AnnotateError(span, err)
+			return nil, fmt.Errorf("upgrade state to PQ-DAS: %w", err)
+		}
+		upgraded = true
+	}
+
 	if upgraded {
 		log.WithField("version", version.String(state.Version())).Info("Upgraded state to")
 	}
@@ -485,7 +504,9 @@ func VerifyOperationLengths(_ context.Context, state state.BeaconState, b interf
 	if body.Version() >= version.Electra {
 		maxSlashings = params.BeaconConfig().MaxAttesterSlashingsElectra
 	}
-	if body.Version() >= version.PQ {
+	if body.Version() == version.PQDas {
+		maxSlashings = params.BeaconConfig().MaxAttesterSlashingsPQDas
+	} else if body.Version() == version.PQ {
 		maxSlashings = params.BeaconConfig().MaxAttesterSlashingsPQ
 	}
 	if uint64(len(body.AttesterSlashings())) > maxSlashings {
@@ -500,7 +521,9 @@ func VerifyOperationLengths(_ context.Context, state state.BeaconState, b interf
 	if body.Version() >= version.Electra {
 		maxAttestations = params.BeaconConfig().MaxAttestationsElectra
 	}
-	if body.Version() >= version.PQ {
+	if body.Version() == version.PQDas {
+		maxAttestations = params.BeaconConfig().MaxAttestationsPQDas
+	} else if body.Version() == version.PQ {
 		maxAttestations = params.BeaconConfig().MaxAttestationsPQ
 	}
 	if uint64(len(body.Attestations())) > maxAttestations {
@@ -533,7 +556,7 @@ func VerifyOperationLengths(_ context.Context, state state.BeaconState, b interf
 		}
 	}
 
-	if body.Version() >= version.Gloas {
+	if body.Version() >= version.Gloas && body.Version() != version.PQDas {
 		payloadAtts, err := body.PayloadAttestations()
 		if err != nil {
 			return nil, errors.Wrap(err, "could not get payload attestations")
@@ -547,8 +570,16 @@ func VerifyOperationLengths(_ context.Context, state state.BeaconState, b interf
 		}
 	}
 
+	// PQ-DAS keeps eth1_data in state but requires body.deposits == 0.
+	if state.Version() == version.PQDas {
+		if len(body.Deposits()) != 0 {
+			return nil, fmt.Errorf("PQ-DAS block body deposits must be empty, got %d", len(body.Deposits()))
+		}
+		return state, nil
+	}
+
 	// Heze removes the deposits field from the block body and the eth1 data from the state (EIP-8015).
-	if state.Version() >= version.Heze {
+	if state.Version() == version.Heze {
 		return state, nil
 	}
 

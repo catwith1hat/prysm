@@ -5,6 +5,7 @@ import (
 
 	customtypes "github.com/OffchainLabs/prysm/v7/beacon-chain/state/state-native/custom-types"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/state/stateutil"
+	"github.com/OffchainLabs/prysm/v7/encoding/bytesutil"
 	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
 	"github.com/OffchainLabs/prysm/v7/runtime/version"
 )
@@ -350,6 +351,64 @@ func (b *BeaconState) ToContainerUnsafe() any {
 			PtcWindow:                     ethpb.PTCWindowToPQ(b.ptcWindow),
 			AttestingSets:                 b.attestingSets,
 			CoreEntryBalance:              b.coreEntryBalance,
+		}
+	case version.PQDas:
+		return &ethpb.BeaconStatePQDas{
+			GenesisTime:                   b.genesisTime,
+			GenesisValidatorsRoot:         gvrCopy[:],
+			Slot:                          b.slot,
+			Fork:                          b.fork,
+			LatestBlockHeader:             b.latestBlockHeader,
+			BlockRoots:                    br,
+			StateRoots:                    sr,
+			HistoricalRoots:               b.historicalRoots.Slice(),
+			Eth1Data:                      b.eth1Data,
+			Eth1DataVotes:                 b.eth1DataVotes,
+			Eth1DepositIndex:              b.eth1DepositIndex,
+			Validators:                    stateutil.CompactValidatorsToProtoPQDas(b.validatorsMultiValue.Value(b)),
+			Balances:                      bals,
+			RandaoMixes:                   rm,
+			Slashings:                     b.slashings,
+			PreviousEpochParticipation:    b.previousEpochParticipation,
+			CurrentEpochParticipation:     b.currentEpochParticipation,
+			JustificationBits:             b.justificationBits,
+			PreviousJustifiedCheckpoint:   b.previousJustifiedCheckpoint,
+			CurrentJustifiedCheckpoint:    b.currentJustifiedCheckpoint,
+			FinalizedCheckpoint:           b.finalizedCheckpoint,
+			InactivityScores:              inactivityScores,
+			LatestBlockHash:               b.latestBlockHash,
+			NextWithdrawalIndex:           b.nextWithdrawalIndex,
+			NextWithdrawalValidatorIndex:  b.nextWithdrawalValidatorIndex,
+			HistoricalSummaries:           b.historicalSummaries,
+			DepositRequestsStartIndex:     b.depositRequestsStartIndex,
+			DepositBalanceToConsume:       b.depositBalanceToConsume,
+			ExitBalanceToConsume:          b.exitBalanceToConsume,
+			EarliestExitEpoch:             b.earliestExitEpoch,
+			ConsolidationBalanceToConsume: b.consolidationBalanceToConsume,
+			EarliestConsolidationEpoch:    b.earliestConsolidationEpoch,
+			PendingDeposits:               b.pendingDeposits,
+			PendingPartialWithdrawals:     b.pendingPartialWithdrawals,
+			PendingConsolidations:         b.pendingConsolidations,
+			ProposerLookahead:             b.proposerLookahead,
+			Builders:                      stateutil.BuildersToProtoPQDas(b.builders, b.builderPQDasData),
+			NextWithdrawalBuilderIndex:    b.nextWithdrawalBuilderIndex,
+			ExecutionPayloadAvailability:  b.executionPayloadAvailability,
+			BuilderPendingPayments:        b.builderPendingPayments,
+			BuilderPendingWithdrawals:     b.builderPendingWithdrawals,
+			LatestExecutionPayloadBid:     b.latestExecutionPayloadBid,
+			PayloadExpectedWithdrawals:    b.payloadExpectedWithdrawals,
+			PtcWindow:                     ethpb.PTCWindowToPQ(b.ptcWindow),
+			AuditedSlots:                  b.auditedSlots,
+			PreviousRoundTargetVotes:      b.previousRoundTargetVotes,
+			CurrentRoundTargetVotes:       b.currentRoundTargetVotes,
+			CurrentFfgRound:               b.currentFFGRound,
+			PreviousRoundStartEpoch:       b.previousRoundStartEpoch,
+			CurrentRoundStartEpoch:        b.currentRoundStartEpoch,
+			PreviousRoundTargetRoot:       b.previousRoundTargetRoot[:],
+			CurrentRoundTargetRoot:        b.currentRoundTargetRoot[:],
+			PreviousJustifiedRound:        b.previousJustifiedRound,
+			CurrentJustifiedRound:         b.currentJustifiedRound,
+			FinalizedRound:                b.finalizedRound,
 		}
 	case version.Heze:
 		return &ethpb.BeaconStateHeze{
@@ -738,6 +797,70 @@ func (b *BeaconState) ToContainer() any {
 			PtcWindow:                     ethpb.PTCWindowToPQ(b.ptcWindowVal()),
 			AttestingSets:                 ethpb.CopyAttestingSets(b.attestingSets),
 			CoreEntryBalance:              b.coreEntryBalance,
+		}
+	case version.PQDas:
+		audited := make([]*ethpb.AuditedSlot, len(b.auditedSlots))
+		for i, a := range b.auditedSlots {
+			audited[i] = a.Copy()
+		}
+		prevTargetRoot := b.previousRoundTargetRoot
+		currTargetRoot := b.currentRoundTargetRoot
+		return &ethpb.BeaconStatePQDas{
+			GenesisTime:                   b.genesisTime,
+			GenesisValidatorsRoot:         gvrCopy[:],
+			Slot:                          b.slot,
+			Fork:                          b.forkVal(),
+			LatestBlockHeader:             b.latestBlockHeaderVal(),
+			BlockRoots:                    br,
+			StateRoots:                    sr,
+			HistoricalRoots:               b.historicalRoots.Slice(),
+			Eth1Data:                      b.eth1DataVal(),
+			Eth1DataVotes:                 b.eth1DataVotesVal(),
+			Eth1DepositIndex:              b.eth1DepositIndex,
+			Validators:                    stateutil.CompactValidatorsToProtoPQDas(b.validatorsMultiValue.Value(b)),
+			Balances:                      b.balancesVal(),
+			RandaoMixes:                   rm,
+			Slashings:                     b.slashingsVal(),
+			PreviousEpochParticipation:    b.previousEpochParticipationVal(),
+			CurrentEpochParticipation:     b.currentEpochParticipationVal(),
+			JustificationBits:             b.justificationBitsVal(),
+			PreviousJustifiedCheckpoint:   b.previousJustifiedCheckpointVal(),
+			CurrentJustifiedCheckpoint:    b.currentJustifiedCheckpointVal(),
+			FinalizedCheckpoint:           b.finalizedCheckpointVal(),
+			InactivityScores:              b.inactivityScoresVal(),
+			LatestBlockHash:               b.latestBlockHashVal(),
+			NextWithdrawalIndex:           b.nextWithdrawalIndex,
+			NextWithdrawalValidatorIndex:  b.nextWithdrawalValidatorIndex,
+			HistoricalSummaries:           b.historicalSummariesVal(),
+			DepositRequestsStartIndex:     b.depositRequestsStartIndex,
+			DepositBalanceToConsume:       b.depositBalanceToConsume,
+			ExitBalanceToConsume:          b.exitBalanceToConsume,
+			EarliestExitEpoch:             b.earliestExitEpoch,
+			ConsolidationBalanceToConsume: b.consolidationBalanceToConsume,
+			EarliestConsolidationEpoch:    b.earliestConsolidationEpoch,
+			PendingDeposits:               b.pendingDepositsVal(),
+			PendingPartialWithdrawals:     b.pendingPartialWithdrawalsVal(),
+			PendingConsolidations:         b.pendingConsolidationsVal(),
+			ProposerLookahead:             b.proposerLookaheadVal(),
+			Builders:                      stateutil.BuildersToProtoPQDas(b.buildersVal(), b.builderPQDasData),
+			NextWithdrawalBuilderIndex:    b.nextWithdrawalBuilderIndex,
+			ExecutionPayloadAvailability:  b.executionPayloadAvailabilityVal(),
+			BuilderPendingPayments:        b.builderPendingPaymentsVal(),
+			BuilderPendingWithdrawals:     b.builderPendingWithdrawalsVal(),
+			LatestExecutionPayloadBid:     b.latestExecutionPayloadBid.Copy(),
+			PayloadExpectedWithdrawals:    b.payloadExpectedWithdrawalsVal(),
+			PtcWindow:                     ethpb.PTCWindowToPQ(b.ptcWindowVal()),
+			AuditedSlots:                  audited,
+			PreviousRoundTargetVotes:      bytesutil.SafeCopyBytes(b.previousRoundTargetVotes),
+			CurrentRoundTargetVotes:       bytesutil.SafeCopyBytes(b.currentRoundTargetVotes),
+			CurrentFfgRound:               b.currentFFGRound,
+			PreviousRoundStartEpoch:       b.previousRoundStartEpoch,
+			CurrentRoundStartEpoch:        b.currentRoundStartEpoch,
+			PreviousRoundTargetRoot:       prevTargetRoot[:],
+			CurrentRoundTargetRoot:        currTargetRoot[:],
+			PreviousJustifiedRound:        b.previousJustifiedRound,
+			CurrentJustifiedRound:         b.currentJustifiedRound,
+			FinalizedRound:                b.finalizedRound,
 		}
 	case version.Heze:
 		return &ethpb.BeaconStateHeze{

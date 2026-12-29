@@ -67,6 +67,7 @@ var (
 	gloasKey = []byte("gloas")
 	hezeKey  = []byte("heze")
 	pqKey    = []byte("pq")
+	pqDasKey = []byte("pqdas")
 
 	// block root included in the beacon state used by weak subjectivity initial sync
 	originCheckpointBlockRootKey = []byte("origin-checkpoint-block-root")

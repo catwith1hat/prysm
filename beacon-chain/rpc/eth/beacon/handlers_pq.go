@@ -228,7 +228,13 @@ func (s *Server) writeEnvelopePQ(ctx context.Context, w http.ResponseWriter, r *
 
 // The registry stores XMSS keys with a zero prefix, the API shows the 40 byte key and the VRF root.
 func setValidatorPQFields(st state.ReadOnlyBeaconState, c *structs.ValidatorContainer, idx primitives.ValidatorIndex) {
-	if st.Version() < version.PQ {
+	if st.Version() == version.PQDas {
+		if root, err := st.VrfRootAtIndex(idx); err == nil {
+			c.Validator.VrfRoot = hexutil.Encode(root[:])
+		}
+		return
+	}
+	if st.Version() != version.PQ {
 		return
 	}
 	pubkey := st.PubkeyAtIndex(idx)

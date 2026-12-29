@@ -87,6 +87,20 @@ type BeaconState struct {
 	attestingSets                []*ethpb.AttestingSet
 	coreEntryBalance             primitives.Gwei
 
+	// PQ-DAS fields
+	builderPQDasData         []stateutil.BuilderPQDasData
+	auditedSlots             []*ethpb.AuditedSlot
+	previousRoundTargetVotes []byte
+	currentRoundTargetVotes  []byte
+	currentFFGRound          uint64
+	previousRoundStartEpoch  primitives.Epoch
+	currentRoundStartEpoch   primitives.Epoch
+	previousRoundTargetRoot  [32]byte
+	currentRoundTargetRoot   [32]byte
+	previousJustifiedRound   uint64
+	currentJustifiedRound    uint64
+	finalizedRound           uint64
+
 	id                    uint64
 	lock                  sync.RWMutex
 	dirtyFields           map[types.FieldIndex]bool

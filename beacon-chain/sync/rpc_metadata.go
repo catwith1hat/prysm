@@ -130,12 +130,23 @@ func (s *Service) metaDataHandler(_ context.Context, _ any, stream libp2pcore.St
 		}
 
 	case p2p.SchemaVersionV4:
-		metadata = wrapper.WrappedMetadataV3(
-			&pb.MetaDataV3{
-				Attnets:           metadata.AttnetsBitfield(),
-				SeqNumber:         metadata.SequenceNumber(),
-				CustodyGroupCount: metadata.CustodyGroupCount(),
-			})
+		if slots.ToEpoch(s.cfg.clock.CurrentSlot()) >= params.BeaconConfig().PQDasForkEpoch {
+			attnets := bitfield.NewBitvector128()
+			copy(attnets, metadata.AttnetsBitfield())
+			metadata = wrapper.WrappedMetadataV4(
+				&pb.MetaDataV4{
+					Attnets:           attnets,
+					SeqNumber:         metadata.SequenceNumber(),
+					CustodyGroupCount: metadata.CustodyGroupCount(),
+				})
+		} else {
+			metadata = wrapper.WrappedMetadataV3(
+				&pb.MetaDataV3{
+					Attnets:           metadata.AttnetsBitfield(),
+					SeqNumber:         metadata.SequenceNumber(),
+					CustodyGroupCount: metadata.CustodyGroupCount(),
+				})
+		}
 	}
 
 	// Write the METADATA response into the stream.
@@ -205,7 +216,7 @@ func (s *Service) sendMetaDataRequest(ctx context.Context, peerID peer.ID) (meta
 		topicVersion = p2p.SchemaVersionV2
 	case version.Fulu:
 		topicVersion = p2p.SchemaVersionV3
-	case version.PQ:
+	case version.PQ, version.PQDas:
 		topicVersion = p2p.SchemaVersionV4
 	}
 

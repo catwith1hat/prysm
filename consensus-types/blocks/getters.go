@@ -83,6 +83,8 @@ func (b *SignedBeaconBlock) Copy() (interfaces.SignedBeaconBlock, error) {
 		return initSignedBlockFromProtoFulu(pb.(*eth.SignedBeaconBlockFulu).Copy())
 	case version.PQ:
 		return initSignedBlockFromProtoPQ(eth.CopySignedBeaconBlockPQ(pb.(*eth.SignedBeaconBlockPQ)))
+	case version.PQDas:
+		return initSignedBlockFromProtoPQDas(eth.CopySignedBeaconBlockPQDas(pb.(*eth.SignedBeaconBlockPQDas)))
 	case version.Gloas:
 		return initSignedBlockFromProtoGloas(eth.CopySignedBeaconBlockGloas(pb.(*eth.SignedBeaconBlockGloas)))
 	case version.Heze:
@@ -175,6 +177,10 @@ func (b *SignedBeaconBlock) PbGenericBlock() (*eth.GenericSignedBeaconBlock, err
 	case version.PQ:
 		return &eth.GenericSignedBeaconBlock{
 			Block: &eth.GenericSignedBeaconBlock_Pq{Pq: pb.(*eth.SignedBeaconBlockPQ)},
+		}, nil
+	case version.PQDas:
+		return &eth.GenericSignedBeaconBlock{
+			Block: &eth.GenericSignedBeaconBlock_PqDas{PqDas: pb.(*eth.SignedBeaconBlockPQDas)},
 		}, nil
 	default:
 		return nil, errIncorrectBlockVersion
@@ -458,6 +464,8 @@ func (b *SignedBeaconBlock) MarshalSSZ() ([]byte, error) {
 		return pb.(*eth.SignedBeaconBlockFulu).MarshalSSZ()
 	case version.PQ:
 		return pb.(*eth.SignedBeaconBlockPQ).MarshalSSZ()
+	case version.PQDas:
+		return pb.(*eth.SignedBeaconBlockPQDas).MarshalSSZ()
 	case version.Gloas:
 		return pb.(*eth.SignedBeaconBlockGloas).MarshalSSZ()
 	case version.Heze:
@@ -506,6 +514,8 @@ func (b *SignedBeaconBlock) MarshalSSZTo(dst []byte) ([]byte, error) {
 		return pb.(*eth.SignedBeaconBlockFulu).MarshalSSZTo(dst)
 	case version.PQ:
 		return pb.(*eth.SignedBeaconBlockPQ).MarshalSSZTo(dst)
+	case version.PQDas:
+		return pb.(*eth.SignedBeaconBlockPQDas).MarshalSSZTo(dst)
 	case version.Gloas:
 		return pb.(*eth.SignedBeaconBlockGloas).MarshalSSZTo(dst)
 	case version.Heze:
@@ -559,6 +569,8 @@ func (b *SignedBeaconBlock) SizeSSZ() int {
 		return pb.(*eth.SignedBeaconBlockFulu).SizeSSZ()
 	case version.PQ:
 		return pb.(*eth.SignedBeaconBlockPQ).SizeSSZ()
+	case version.PQDas:
+		return pb.(*eth.SignedBeaconBlockPQDas).SizeSSZ()
 	case version.Gloas:
 		return pb.(*eth.SignedBeaconBlockGloas).SizeSSZ()
 	case version.Heze:
@@ -713,6 +725,16 @@ func (b *SignedBeaconBlock) UnmarshalSSZ(buf []byte) error {
 		if err != nil {
 			return fmt.Errorf("initialize signed PQ block: %w", err)
 		}
+	case version.PQDas:
+		pb := &eth.SignedBeaconBlockPQDas{}
+		err := pb.UnmarshalSSZ(buf)
+		if err != nil {
+			return fmt.Errorf("unmarshal SignedBeaconBlockPQDas: %w", err)
+		}
+		newBlock, err = initSignedBlockFromProtoPQDas(pb)
+		if err != nil {
+			return fmt.Errorf("initialize signed PQ-DAS block: %w", err)
+		}
 	case version.Gloas:
 		pb := &eth.SignedBeaconBlockGloas{}
 		err := pb.UnmarshalSSZ(buf)
@@ -818,6 +840,8 @@ func (b *BeaconBlock) HashTreeRoot() ([field_params.RootLength]byte, error) {
 		return pb.(*eth.BeaconBlockElectra).HashTreeRoot()
 	case version.PQ:
 		return pb.(*eth.BeaconBlockPQ).HashTreeRoot()
+	case version.PQDas:
+		return pb.(*eth.BeaconBlockPQDas).HashTreeRoot()
 
 	case version.Gloas:
 		return pb.(*eth.BeaconBlockGloas).HashTreeRoot()
@@ -868,6 +892,8 @@ func (b *BeaconBlock) HashTreeRootWith(h *ssz.Hasher) error {
 		return pb.(*eth.BeaconBlockElectra).HashTreeRootWith(h)
 	case version.PQ:
 		return pb.(*eth.BeaconBlockPQ).HashTreeRootWith(h)
+	case version.PQDas:
+		return pb.(*eth.BeaconBlockPQDas).HashTreeRootWith(h)
 	case version.Gloas:
 		return pb.(*eth.BeaconBlockGloas).HashTreeRootWith(h)
 	case version.Heze:
@@ -916,6 +942,8 @@ func (b *BeaconBlock) MarshalSSZ() ([]byte, error) {
 		return pb.(*eth.BeaconBlockElectra).MarshalSSZ()
 	case version.PQ:
 		return pb.(*eth.BeaconBlockPQ).MarshalSSZ()
+	case version.PQDas:
+		return pb.(*eth.BeaconBlockPQDas).MarshalSSZ()
 	case version.Gloas:
 		return pb.(*eth.BeaconBlockGloas).MarshalSSZ()
 	case version.Heze:
@@ -964,6 +992,8 @@ func (b *BeaconBlock) MarshalSSZTo(dst []byte) ([]byte, error) {
 		return pb.(*eth.BeaconBlockElectra).MarshalSSZTo(dst)
 	case version.PQ:
 		return pb.(*eth.BeaconBlockPQ).MarshalSSZTo(dst)
+	case version.PQDas:
+		return pb.(*eth.BeaconBlockPQDas).MarshalSSZTo(dst)
 	case version.Gloas:
 		return pb.(*eth.BeaconBlockGloas).MarshalSSZTo(dst)
 	case version.Heze:
@@ -1017,6 +1047,8 @@ func (b *BeaconBlock) SizeSSZ() int {
 		return pb.(*eth.BeaconBlockElectra).SizeSSZ()
 	case version.PQ:
 		return pb.(*eth.BeaconBlockPQ).SizeSSZ()
+	case version.PQDas:
+		return pb.(*eth.BeaconBlockPQDas).SizeSSZ()
 	case version.Gloas:
 		return pb.(*eth.BeaconBlockGloas).SizeSSZ()
 	case version.Heze:
@@ -1171,6 +1203,16 @@ func (b *BeaconBlock) UnmarshalSSZ(buf []byte) error {
 		if err != nil {
 			return fmt.Errorf("initialize PQ block: %w", err)
 		}
+	case version.PQDas:
+		pb := &eth.BeaconBlockPQDas{}
+		if err := pb.UnmarshalSSZ(buf); err != nil {
+			return fmt.Errorf("unmarshal BeaconBlockPQDas: %w", err)
+		}
+		var err error
+		newBlock, err = initBlockFromProtoPQDas(pb)
+		if err != nil {
+			return fmt.Errorf("initialize PQ-DAS block: %w", err)
+		}
 	case version.Gloas:
 		pb := &eth.BeaconBlockGloas{}
 		if err := pb.UnmarshalSSZ(buf); err != nil {
@@ -1282,6 +1324,14 @@ func (b *BeaconBlockBody) AttesterSlashings() []eth.AttSlashing {
 		for i, s := range b.attesterSlashingsPQ {
 			slashings[i] = s
 		}
+	} else if b.version == version.PQDas {
+		if b.attesterSlashingsPQDas == nil {
+			return nil
+		}
+		slashings = make([]eth.AttSlashing, len(b.attesterSlashingsPQDas))
+		for i, s := range b.attesterSlashingsPQDas {
+			slashings[i] = s
+		}
 	} else if b.version >= version.Gloas {
 		if b.attesterSlashingsGloas == nil {
 			return nil
@@ -1319,6 +1369,14 @@ func (b *BeaconBlockBody) Attestations() []eth.Att {
 		}
 		atts = make([]eth.Att, len(b.attestationsPQ))
 		for i, a := range b.attestationsPQ {
+			atts[i] = a
+		}
+	} else if b.version == version.PQDas {
+		if b.attestationsPQDas == nil {
+			return nil
+		}
+		atts = make([]eth.Att, len(b.attestationsPQDas))
+		for i, a := range b.attestationsPQDas {
 			atts[i] = a
 		}
 	} else if b.version >= version.Gloas {
@@ -1361,7 +1419,7 @@ func (b *BeaconBlockBody) VoluntaryExits() []*eth.SignedVoluntaryExit {
 
 // SyncAggregate returns the sync aggregate in the block.
 func (b *BeaconBlockBody) SyncAggregate() (*eth.SyncAggregate, error) {
-	if b.version == version.Phase0 || b.version == version.PQ {
+	if b.version == version.Phase0 || b.version == version.PQ || b.version == version.PQDas {
 		return nil, consensus_types.ErrNotSupported("SyncAggregate", b.version)
 	}
 	return b.syncAggregate, nil
@@ -1413,7 +1471,7 @@ func (b *BeaconBlockBody) ExecutionRequests() (*enginev1.ExecutionRequests, erro
 
 // PayloadAttestations returns the payload attestations in the block.
 func (b *BeaconBlockBody) PayloadAttestations() ([]*eth.PayloadAttestation, error) {
-	if b.version >= version.Gloas {
+	if b.version >= version.Gloas && b.version != version.PQDas {
 		return b.payloadAttestations, nil
 	}
 	return nil, consensus_types.ErrNotSupported("PayloadAttestations", b.version)
@@ -1426,6 +1484,16 @@ func (b *BeaconBlockBody) SignedExecutionPayloadBid() (interfaces.ROSignedExecut
 		return WrappedROSignedExecutionPayloadBid(&eth.SignedExecutionPayloadBid{
 			Message:   b.signedExecutionPayloadBidPQ.GetMessage(),
 			Signature: make([]byte, field_params.BLSSignatureLength),
+		})
+	}
+	if b.version == version.PQDas {
+		sig := make([]byte, field_params.BLSSignatureLength)
+		if raw := b.signedExecutionPayloadBidPQDas.GetSignature(); len(raw) == field_params.BLSSignatureLength {
+			copy(sig, raw)
+		}
+		return WrappedROSignedExecutionPayloadBid(&eth.SignedExecutionPayloadBid{
+			Message:   b.signedExecutionPayloadBidPQDas.GetMessage(),
+			Signature: sig,
 		})
 	}
 	if b.version >= version.Gloas {
@@ -1462,7 +1530,7 @@ func (b *BeaconBlockBody) ParentExecutionRequests() (*enginev1.ExecutionRequests
 }
 
 func (b *BeaconBlockBody) ParentExecutionRequestsHeze() (*enginev1.ExecutionRequestsHeze, error) {
-	if b.version >= version.Heze {
+	if b.version == version.Heze || b.version == version.PQ {
 		return b.parentExecutionRequestsHeze, nil
 	}
 	return nil, consensus_types.ErrNotSupported("ParentExecutionRequestsHeze", b.version)
@@ -1511,6 +1579,8 @@ func (b *BeaconBlockBody) HashTreeRoot() ([field_params.RootLength]byte, error) 
 		return pb.(*eth.BeaconBlockBodyElectra).HashTreeRoot()
 	case version.PQ:
 		return pb.(*eth.BeaconBlockBodyPQ).HashTreeRoot()
+	case version.PQDas:
+		return pb.(*eth.BeaconBlockBodyPQDas).HashTreeRoot()
 	case version.Gloas:
 		return pb.(*eth.BeaconBlockBodyGloas).HashTreeRoot()
 	case version.Heze:

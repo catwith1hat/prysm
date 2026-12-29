@@ -72,7 +72,7 @@ func QueueExcessActiveBalance(s state.BeaconState, idx primitives.ValidatorIndex
 		pk := val.PublicKey()
 		// Spec: queue_excess_active_balance, the placeholder is an empty signature on PQ
 		signature := common.InfiniteSignature[:]
-		if s.Version() >= version.PQ {
+		if s.Version() == version.PQ {
 			signature = make([]byte, len(signature))
 		}
 		return s.AppendPendingDeposit(&ethpb.PendingDeposit{

@@ -15,8 +15,11 @@ import (
 // SetSignature sets the signature of the signed beacon block.
 // This function is not thread safe, it is only used during block creation.
 func (b *SignedBeaconBlock) SetSignature(sig []byte) {
-	if b.version == version.PQ {
+	if b.version == version.PQ || b.version == version.PQDas {
 		b.xmssSignature = bytesutil.SafeCopyBytes(sig)
+		if len(sig) == len(b.signature) {
+			copy(b.signature[:], sig)
+		}
 		return
 	}
 	copy(b.signature[:], sig)
@@ -49,8 +52,11 @@ func (b *SignedBeaconBlock) SetStateRoot(root []byte) {
 // SetRandaoReveal sets the randao reveal in the block body.
 // This function is not thread safe, it is only used during block creation.
 func (b *SignedBeaconBlock) SetRandaoReveal(r []byte) {
-	if b.version == version.PQ {
+	if b.version == version.PQ || b.version == version.PQDas {
 		b.block.body.vrfProof = bytesutil.SafeCopyBytes(r)
+		if len(r) == len(b.block.body.randaoReveal) {
+			copy(b.block.body.randaoReveal[:], r)
+		}
 		return
 	}
 	copy(b.block.body.randaoReveal[:], r)
@@ -87,6 +93,18 @@ func (b *SignedBeaconBlock) SetAttesterSlashings(slashings []eth.AttSlashing) er
 			blockSlashings = append(blockSlashings, s)
 		}
 		b.block.body.attesterSlashingsPQ = blockSlashings
+		return nil
+	}
+	if b.version == version.PQDas {
+		blockSlashings := make([]*eth.AttesterSlashingPQDas, 0, len(slashings))
+		for _, slashing := range slashings {
+			s, ok := slashing.(*eth.AttesterSlashingPQDas)
+			if !ok {
+				return fmt.Errorf("slashing of type %T is not *eth.AttesterSlashingPQDas", slashing)
+			}
+			blockSlashings = append(blockSlashings, s)
+		}
+		b.block.body.attesterSlashingsPQDas = blockSlashings
 		return nil
 	}
 	if b.version >= version.Gloas {
@@ -136,6 +154,18 @@ func (b *SignedBeaconBlock) SetAttestations(atts []eth.Att) error {
 			blockAtts = append(blockAtts, a)
 		}
 		b.block.body.attestationsPQ = blockAtts
+		return nil
+	}
+	if b.version == version.PQDas {
+		blockAtts := make([]*eth.AttestationPQDas, 0, len(atts))
+		for _, att := range atts {
+			a, ok := att.(*eth.AttestationPQDas)
+			if !ok {
+				return fmt.Errorf("attestation of type %T is not *eth.AttestationPQDas", att)
+			}
+			blockAtts = append(blockAtts, a)
+		}
+		b.block.body.attestationsPQDas = blockAtts
 		return nil
 	}
 	if b.version >= version.Gloas {
@@ -238,7 +268,7 @@ func (b *SignedBeaconBlock) SetExecutionRequests(req *enginev1.ExecutionRequests
 
 // SetPayloadAttestations sets the payload attestations in the block.
 func (b *SignedBeaconBlock) SetPayloadAttestations(pa []*eth.PayloadAttestation) error {
-	if b.version < version.Gloas {
+	if b.version < version.Gloas || b.version == version.PQDas {
 		return consensus_types.ErrNotSupported("SetPayloadAttestations", b.version)
 	}
 	b.block.body.payloadAttestations = pa
@@ -247,10 +277,10 @@ func (b *SignedBeaconBlock) SetPayloadAttestations(pa []*eth.PayloadAttestation)
 
 // SetParentExecutionRequests sets the parent execution requests in the block.
 func (b *SignedBeaconBlock) SetParentExecutionRequests(r *enginev1.ExecutionRequestsGloas) error {
-	if b.version < version.Gloas {
+	if b.version < version.Gloas || b.version == version.PQDas {
 		return consensus_types.ErrNotSupported("SetParentExecutionRequests", b.version)
 	}
-	if b.version >= version.Heze {
+	if b.version == version.Heze || b.version == version.PQ {
 		b.block.body.parentExecutionRequestsHeze = r.Heze()
 		return nil
 	}
@@ -259,7 +289,7 @@ func (b *SignedBeaconBlock) SetParentExecutionRequests(r *enginev1.ExecutionRequ
 }
 
 func (b *SignedBeaconBlock) SetParentExecutionRequestsHeze(r *enginev1.ExecutionRequestsHeze) error {
-	if b.version < version.Heze {
+	if b.version != version.Heze && b.version != version.PQ {
 		return consensus_types.ErrNotSupported("SetParentExecutionRequestsHeze", b.version)
 	}
 	b.block.body.parentExecutionRequestsHeze = r

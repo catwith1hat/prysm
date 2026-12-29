@@ -25,7 +25,7 @@ const (
 func ProcessBuilderDepositRequests(ctx context.Context, st state.BeaconState, requests []*enginev1.BuilderDepositRequest) error {
 	// Topups to an existing builder skip signature verification per spec, so only batch-verify
 	// deposits that would register a new builder.
-	if st.Version() >= version.PQ {
+	if st.Version() == version.PQ {
 		return processBuilderDepositRequestsPQ(ctx, st, requests)
 	}
 	newDeposits := make([]*enginev1.BuilderDepositRequest, 0, len(requests))

@@ -912,7 +912,7 @@ func newStateDiff(input []byte) (*stateDiff, error) {
 			return nil, err
 		}
 	}
-	if ret.targetVersion >= version.Heze {
+	if ret.targetVersion == version.Heze {
 		if err := ret.readHezeFields(&data); err != nil {
 			return nil, err
 		}
@@ -1100,7 +1100,7 @@ func (s *stateDiff) serializedSize() int {
 	if s.targetVersion >= version.Gloas {
 		size += serializedGloasFieldsSize(s)
 	}
-	if s.targetVersion >= version.Heze {
+	if s.targetVersion == version.Heze {
 		size += serializedHezeFieldsSize(s)
 	}
 	return size
@@ -1324,7 +1324,7 @@ func (s *stateDiff) serialize() []byte {
 	if s.targetVersion >= version.Gloas {
 		ret = serializeGloasFields(ret, s)
 	}
-	if s.targetVersion >= version.Heze && ret != nil {
+	if s.targetVersion == version.Heze && ret != nil {
 		ret = serializeHezeFields(ret, s)
 	}
 	return ret
@@ -1653,7 +1653,7 @@ func diffToState(source, target state.ReadOnlyBeaconState) (*stateDiff, error) {
 	if err := diffGloasFields(ret, source, target); err != nil {
 		return nil, err
 	}
-	if target.Version() >= version.Heze {
+	if target.Version() == version.Heze {
 		if err := diffHezeFields(ret, target); err != nil {
 			return nil, err
 		}
@@ -2097,7 +2097,7 @@ func applyStateDiff(ctx context.Context, source state.BeaconState, diff *stateDi
 		return nil, errors.Wrap(err, "failed to apply historical roots diff")
 	}
 	// Heze removes the eth1 fields (EIP-8015).
-	if diff.targetVersion < version.Heze {
+	if diff.targetVersion != version.Heze {
 		if diff.eth1Data != nil {
 			if err := source.SetEth1Data(diff.eth1Data); err != nil {
 				return nil, errors.Wrap(err, "failed to set eth1 data")
@@ -2189,7 +2189,7 @@ func applyStateDiff(ctx context.Context, source state.BeaconState, diff *stateDi
 		return source, nil
 	}
 	// Heze removes the deposit requests start index (EIP-8015).
-	if diff.targetVersion < version.Heze {
+	if diff.targetVersion != version.Heze {
 		if err := source.SetDepositRequestsStartIndex(diff.depositRequestsStartIndex); err != nil {
 			return nil, errors.Wrap(err, "failed to set deposit requests start index")
 		}
@@ -2230,7 +2230,7 @@ func applyStateDiff(ctx context.Context, source state.BeaconState, diff *stateDi
 	if err := applyGloasFields(source, diff); err != nil {
 		return nil, errors.Wrap(err, "failed to apply Gloas fields")
 	}
-	if diff.targetVersion >= version.Heze {
+	if diff.targetVersion == version.Heze {
 		if err := applyHezeFields(source, diff); err != nil {
 			return nil, errors.Wrap(err, "failed to apply Heze fields")
 		}

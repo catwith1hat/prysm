@@ -88,6 +88,10 @@ func NewSignedBeaconBlock(i any) (interfaces.SignedBeaconBlock, error) {
 		return initSignedBlockFromProtoPQ(b)
 	case *eth.GenericSignedBeaconBlock_Pq:
 		return initSignedBlockFromProtoPQ(b.Pq)
+	case *eth.SignedBeaconBlockPQDas:
+		return initSignedBlockFromProtoPQDas(b)
+	case *eth.GenericSignedBeaconBlock_PqDas:
+		return initSignedBlockFromProtoPQDas(b.PqDas)
 	case *eth.SignedBeaconBlockGloas:
 		return initSignedBlockFromProtoGloas(b)
 	case *eth.GenericSignedBeaconBlock_Heze:
@@ -156,6 +160,10 @@ func NewBeaconBlock(i any) (interfaces.ReadOnlyBeaconBlock, error) {
 		return initBlockFromProtoPQ(b)
 	case *eth.GenericBeaconBlock_Pq:
 		return initBlockFromProtoPQ(b.Pq)
+	case *eth.BeaconBlockPQDas:
+		return initBlockFromProtoPQDas(b)
+	case *eth.GenericBeaconBlock_PqDas:
+		return initBlockFromProtoPQDas(b.PqDas)
 	case *eth.BeaconBlockGloas:
 		return initBlockFromProtoGloas(b)
 	case *eth.GenericBeaconBlock_Heze:
@@ -194,6 +202,8 @@ func NewBeaconBlockBody(i any) (interfaces.ReadOnlyBeaconBlockBody, error) {
 		return initBlindedBlockBodyFromProtoElectra(b)
 	case *eth.BeaconBlockBodyPQ:
 		return initBlockBodyFromProtoPQ(b)
+	case *eth.BeaconBlockBodyPQDas:
+		return initBlockBodyFromProtoPQDas(b)
 	case *eth.BeaconBlockBodyGloas:
 		return initBlockBodyFromProtoGloas(b)
 	case *eth.BeaconBlockBodyHeze:
@@ -296,6 +306,12 @@ func BuildSignedBeaconBlock(blk interfaces.ReadOnlyBeaconBlock, signature []byte
 			return nil, errIncorrectBlockVersion
 		}
 		return NewSignedBeaconBlock(&eth.SignedBeaconBlockPQ{Block: pb, Signature: signature})
+	case version.PQDas:
+		pb, ok := pb.(*eth.BeaconBlockPQDas)
+		if !ok {
+			return nil, errIncorrectBlockVersion
+		}
+		return NewSignedBeaconBlock(&eth.SignedBeaconBlockPQDas{Message: pb, Signature: signature})
 	case version.Gloas:
 		pb, ok := pb.(*eth.BeaconBlockGloas)
 		if !ok {
@@ -677,7 +693,7 @@ func BuildSignedBeaconBlockFromExecutionPayload(blk interfaces.ReadOnlySignedBea
 			},
 			Signature: sig[:],
 		}
-	case version.Gloas, version.PQ, version.Heze:
+	case version.Gloas, version.PQ, version.Heze, version.PQDas:
 		return nil, errors.Wrap(errUnsupportedBeaconBlock, "post-gloas blocks are not supported in this function")
 	default:
 		return nil, errors.New("Block not of known type")

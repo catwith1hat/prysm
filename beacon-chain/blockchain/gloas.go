@@ -142,7 +142,7 @@ func (s *Service) computePayloadWithdrawals(ctx context.Context, st state.Beacon
 		return st.PayloadExpectedWithdrawals()
 	}
 	// TODO: replace DB lookup with a single-entry cache (blockroot → envelope).
-	if st.Version() >= version.PQ {
+	if st.Version() == version.PQ {
 		requests, err := s.parentExecutionRequestsPQ(ctx, parentRoot)
 		if err != nil {
 			return nil, errors.Wrap(err, "could not get parent execution payload envelope")
@@ -171,7 +171,7 @@ func (s *Service) computePayloadWithdrawals(ctx context.Context, st state.Beacon
 func (s *Service) getLatePayloadAttribute(ctx context.Context, st state.ReadOnlyBeaconState, slot primitives.Slot, headRoot []byte) payloadattribute.Attributer {
 	emptyAttri := payloadattribute.EmptyWithVersion(st.Version())
 	// The PQ upgrade redraws the proposer lookahead, so the state crosses it before the proposer is read.
-	if st.Version() < version.PQ && slots.ToEpoch(slot) >= params.BeaconConfig().PQForkEpoch {
+	if st.Version() != version.PQ && st.Version() != version.PQDas && slots.ToEpoch(slot) >= params.BeaconConfig().PQForkEpoch && slots.ToEpoch(slot) < params.BeaconConfig().PQDasForkEpoch {
 		advanced, err := transition.ProcessSlotsIfNeeded(ctx, st, headRoot, slot)
 		if err != nil {
 			log.WithError(err).Error("Could not process slots to get payload attribute")

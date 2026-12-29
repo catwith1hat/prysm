@@ -121,6 +121,9 @@ var (
 	pqProgressiveSchema *ProgressiveStateSchema
 	pqFields            []types.FieldIndex
 
+	pqDasProgressiveSchema *ProgressiveStateSchema
+	pqDasFields            []types.FieldIndex
+
 	hezeProgressiveSchema *ProgressiveStateSchema
 	hezeFields            []types.FieldIndex
 )
@@ -168,6 +171,31 @@ func init() {
 	}
 	pqFields = pqProgressiveSchema.fields
 
+	pqDasProgressiveSchema, err = newProgressiveStateFieldsSchema(
+		slices.Concat(gloasFields, []types.FieldIndex{
+			types.AuditedSlots,
+			types.PreviousRoundTargetVotes,
+			types.CurrentRoundTargetVotes,
+			types.CurrentFFGRound,
+			types.PreviousRoundStartEpoch,
+			types.CurrentRoundStartEpoch,
+			types.PreviousRoundTargetRoot,
+			types.CurrentRoundTargetRoot,
+			types.PreviousJustifiedRound,
+			types.CurrentJustifiedRound,
+			types.FinalizedRound,
+		}),
+		[]types.FieldIndex{
+			types.CurrentSyncCommittee,
+			types.NextSyncCommittee,
+		},
+		params.BeaconConfig().BeaconStatePQDasFieldCount,
+	)
+	if err != nil {
+		panic(err)
+	}
+	pqDasFields = pqDasProgressiveSchema.fields
+
 	hezeProgressiveSchema, err = newProgressiveStateFieldsSchema(
 		slices.Concat(gloasFields, []types.FieldIndex{types.ValidatorPQRegistrations, types.BuilderPQRegistrations}),
 		[]types.FieldIndex{types.Eth1Data, types.Eth1DataVotes, types.Eth1DepositIndex, types.DepositRequestsStartIndex},
@@ -185,6 +213,8 @@ func ProgressiveStateSchemaForVersion(v int) (*ProgressiveStateSchema, bool) {
 		return gloasProgressiveSchema, true
 	case version.PQ:
 		return pqProgressiveSchema, true
+	case version.PQDas:
+		return pqDasProgressiveSchema, true
 	case version.Heze:
 		return hezeProgressiveSchema, true
 	default:

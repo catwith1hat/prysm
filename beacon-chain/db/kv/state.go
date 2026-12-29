@@ -283,6 +283,10 @@ func (s *Store) saveStatesEfficientInternal(ctx context.Context, tx *bolt.Tx, bl
 			if err := s.processGloas(ctx, rawType, rt[:], bucket, valIdxBkt, validatorKeys[i]); err != nil {
 				return fmt.Errorf("save Gloas state: %w", err)
 			}
+		case *ethpb.BeaconStatePQDas:
+			if err := s.processPQDas(rawType, rt[:], bucket, valIdxBkt, validatorKeys[i]); err != nil {
+				return fmt.Errorf("save PQ-DAS state: %w", err)
+			}
 		case *ethpb.BeaconStatePQ:
 			if err := s.processPQ(rawType, rt[:], bucket, valIdxBkt, validatorKeys[i]); err != nil {
 				return fmt.Errorf("save PQ state: %w", err)
@@ -634,6 +638,12 @@ func (s *Store) unmarshalState(_ context.Context, enc []byte, validatorEntries [
 		}
 		if ok {
 			container.Validators = validatorEntries
+		}
+		return statenative.NewUnsafe(container)
+	case hasPQDasKey(enc):
+		container := &ethpb.BeaconStatePQDas{}
+		if err := container.UnmarshalSSZ(enc[len(pqDasKey):]); err != nil {
+			return nil, errors.Wrap(err, "failed to unmarshal encoding for PQ-DAS")
 		}
 		return statenative.NewUnsafe(container)
 	case hasPQKey(enc):

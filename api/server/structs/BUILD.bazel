@@ -29,6 +29,7 @@ go_library(
         "heze.go",
         "other.go",
         "pq.go",
+        "pq_das.go",
         "state.go",
     ],
     importpath = "github.com/OffchainLabs/prysm/v7/api/server/structs",

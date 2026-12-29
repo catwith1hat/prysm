@@ -224,15 +224,15 @@ func (v *EnvelopeVerifier) VerifyExecutionRequestsLimits() (err error) {
 	if err != nil {
 		return errors.Wrap(err, "failed to get envelope")
 	}
-	// SSZ decoding already bounds the PQ request lists.
-	if env.ExecutionRequestsPQ() != nil {
+	// SSZ decoding already bounds the PQ / PQ-DAS request lists.
+	if env.ExecutionRequestsPQ() != nil || env.ExecutionRequestsPQDas() != nil {
 		return nil
 	}
 	// The SSZ decoder accepts either requests shape, so the shape must be checked against the fork.
-	if (env.Version() >= version.Heze) != (slots.ToForkVersion(env.Slot()) >= version.Heze) {
+	if (env.Version() == version.Heze) != (slots.ToForkVersion(env.Slot()) == version.Heze) {
 		return ErrEnvelopeRequestsFork
 	}
-	if env.Version() >= version.Heze {
+	if env.Version() == version.Heze {
 		return heze.ValidateExecutionRequestLengths(env.ExecutionRequestsHeze())
 	}
 	return gloas.ValidateExecutionRequestLengths(env.ExecutionRequests())

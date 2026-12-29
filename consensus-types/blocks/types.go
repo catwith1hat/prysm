@@ -69,6 +69,12 @@ type BeaconBlockBody struct {
 	signedExecutionPayloadBidPQ *eth.SignedExecutionPayloadBidPQ
 	parentExecutionRequestsPQ   *enginev1.ExecutionRequestsPQ
 	parentExecutionRequestsHeze *enginev1.ExecutionRequestsHeze
+	proposerSlashingsPQDas         []*eth.ProposerSlashingPQDas
+	attesterSlashingsPQDas         []*eth.AttesterSlashingPQDas
+	attestationsPQDas              []*eth.AttestationPQDas
+	voluntaryExitsPQDas            []*eth.SignedVoluntaryExitPQDas
+	signedExecutionPayloadBidPQDas *eth.SignedExecutionPayloadBidPQDas
+	parentExecutionRequestsPQDas   *enginev1.ExecutionRequestsPQDas
 }
 
 var _ interfaces.ReadOnlyBeaconBlockBody = &BeaconBlockBody{}

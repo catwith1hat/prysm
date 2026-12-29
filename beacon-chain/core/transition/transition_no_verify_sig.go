@@ -11,6 +11,7 @@ import (
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/heze"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq"
+	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/validators"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/state"
 	"github.com/OffchainLabs/prysm/v7/config/features"
@@ -71,6 +72,10 @@ func ExecuteStateTransitionNoVerifyAnySig(
 	// XMSS has no batch to defer to, and one check is cheap.
 	if signed.Block().Version() == version.PQ {
 		if err := pq.VerifyBlockSignature(st, signed); err != nil {
+			return nil, nil, err
+		}
+	} else if signed.Block().Version() == version.PQDas {
+		if err := pq_das.VerifyBlockSignature(st, signed); err != nil {
 			return nil, nil, err
 		}
 	}
@@ -186,7 +191,7 @@ func processBlockForProposing(ctx context.Context, st state.BeaconState, signed 
 		return nil, err
 	}
 	// An empty BLS batch verifies as false.
-	if signed.Block().Version() == version.PQ {
+	if signed.Block().Version() == version.PQ || signed.Block().Version() == version.PQDas {
 		return st, nil
 	}
 	// We first try to verify all sigantures batched optimistically. We ignore block proposer signature.
@@ -293,6 +298,10 @@ func ProcessBlockNoVerifyAnySig(
 	}
 
 	blk := signed.Block()
+	if blk.Version() == version.PQDas {
+		st, err := pq_das.ProcessBlock(ctx, st, signed, true)
+		return set, st, err
+	}
 	st, err := ProcessBlockForStateRoot(ctx, st, signed)
 	if err != nil {
 		return set, nil, err
@@ -453,6 +462,9 @@ func ProcessBlockForStateRoot(
 	}
 
 	blk := signed.Block()
+	if blk.Version() == version.PQDas {
+		return pq_das.ProcessBlock(ctx, state, signed, false)
+	}
 	body := blk.Body()
 	if blk.Version() == version.PQ {
 		if err := pq.CheckBlockAttestations(body.Attestations(), body.AttesterSlashings()); err != nil {

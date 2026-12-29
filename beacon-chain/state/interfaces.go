@@ -68,6 +68,7 @@ type ReadOnlyBeaconState interface {
 	readOnlyGloasFields
 	readOnlyHezeFields
 	readOnlyPQFields
+	readOnlyPQDasFields
 	ToContainerUnsafe() any
 	ToContainer() any
 	Copy() BeaconState
@@ -108,6 +109,7 @@ type WriteOnlyBeaconState interface {
 	writeOnlyGloasFields
 	writeOnlyHezeFields
 	writeOnlyPQFields
+	writeOnlyPQDasFields
 	SetGenesisTime(val time.Time) error
 	SetGenesisValidatorsRoot(val []byte) error
 	SetSlot(val primitives.Slot) error
@@ -136,6 +138,10 @@ type ReadOnlyValidator interface {
 	HasETH1WithdrawalCredentials() bool
 	HasCompoundingWithdrawalCredentials() bool
 	HasExecutionWithdrawalCredentials() bool
+	PQPubkey() [fieldparams.XMSSPubkeyLength]byte
+	VRFRoot() [fieldparams.VRFNodeLength]byte
+	PQActivationEpoch() primitives.Epoch
+	IsPQ(epoch primitives.Epoch) bool
 }
 
 // ReadOnlyValidators defines a struct which only has read access to validators methods.

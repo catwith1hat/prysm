@@ -263,7 +263,7 @@ func (s *Store) shouldExtendPayload(fn *PayloadNode) bool {
 		return false
 	}
 	n := fn.node
-	if ptcVotedEarlyAndAvailable(n) && (slots.ToEpoch(n.slot) < params.BeaconConfig().PQForkEpoch || hasPayloadVoteMargin(n)) {
+	if ptcVotedEarlyAndAvailable(n) && (slots.ToForkVersion(n.slot) < version.PQ || hasPayloadVoteMargin(n)) {
 		return true
 	}
 	if s.proposerBoostRoot == [32]byte{} {
@@ -280,7 +280,11 @@ func (s *Store) shouldExtendPayload(fn *PayloadNode) bool {
 }
 
 func ptcSize(n *Node) uint64 {
-	if slots.ToForkVersion(n.slot) >= version.PQ {
+	v := slots.ToForkVersion(n.slot)
+	if v == version.PQDas {
+		return fieldparams.PTCSizePQDas
+	}
+	if v == version.PQ {
 		return fieldparams.PTCSizePQ
 	}
 	return fieldparams.PTCSize

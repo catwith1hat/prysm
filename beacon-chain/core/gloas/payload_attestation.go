@@ -130,12 +130,20 @@ func indexedPayloadAttestation(ctx context.Context, st state.ReadOnlyBeaconState
 //	    )
 //	</spec>
 //
-// Spec: PTC_SIZE and PTC_SIZE_IZAR
+// Spec: PTC_SIZE, PTC_SIZE_IZAR, and PTC_SIZE_PQ_DAS
 func PTCSize(stateVersion int) uint64 {
+	if stateVersion == version.PQDas {
+		return fieldparams.PTCSizePQDas
+	}
 	if stateVersion >= version.PQ {
 		return fieldparams.PTCSizePQ
 	}
 	return fieldparams.PTCSize
+}
+
+// ComputePTC computes the payload timeliness committee for a given slot.
+func ComputePTC(ctx context.Context, st state.ReadOnlyBeaconState, slot primitives.Slot) ([]primitives.ValidatorIndex, error) {
+	return computePTC(ctx, st, slot)
 }
 
 func computePTC(ctx context.Context, st state.ReadOnlyBeaconState, slot primitives.Slot) ([]primitives.ValidatorIndex, error) {
@@ -280,7 +288,7 @@ func selectByBalanceFill(
 	var buf [40]byte
 	copy(buf[:], seed[:])
 	maxBalance := params.BeaconConfig().MaxEffectiveBalanceElectra
-	if st.Version() >= version.PQ {
+	if st.Version() == version.PQ {
 		maxBalance = params.BeaconConfig().MaxEffectiveBalanceIzar
 	}
 

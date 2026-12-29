@@ -38,31 +38,54 @@ var gossipTopicMappings = map[string]func() proto.Message{
 func GossipTopicMappings(topic string, epoch primitives.Epoch) proto.Message {
 	switch topic {
 	case ProposerSlashingSubnetTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.ProposerSlashingPQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.ProposerSlashingPQ{}
 		}
 		return &ethpb.ProposerSlashing{}
 	case ExecutionPayloadBidTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.SignedExecutionPayloadBidPQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.SignedExecutionPayloadBidPQ{}
 		}
 		return &ethpb.SignedExecutionPayloadBid{}
 	case PayloadAttestationMessageTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.PayloadAttestationMessagePQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.PayloadAttestationMessagePQ{}
 		}
 		return &ethpb.PayloadAttestationMessage{}
 	case SignedProposerPreferencesTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.SignedProposerPreferencesPQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.SignedProposerPreferencesPQ{}
 		}
 		return &ethpb.SignedProposerPreferences{}
 	case ExecutionPayloadEnvelopeTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.SignedExecutionPayloadEnvelopePQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.SignedExecutionPayloadEnvelopePQ{}
 		}
 		return &ethpb.SignedExecutionPayloadEnvelope{}
+	case ExitSubnetTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.SignedVoluntaryExitPQDas{}
+		}
+		return &ethpb.SignedVoluntaryExit{}
 	case BlockSubnetTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.SignedBeaconBlockPQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.SignedBeaconBlockPQ{}
 		}
@@ -92,6 +115,9 @@ func GossipTopicMappings(topic string, epoch primitives.Epoch) proto.Message {
 		}
 		return gossipMessage(topic)
 	case AttestationSubnetTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.SingleAttestationPQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.SingleAttestationPQ{}
 		}
@@ -100,6 +126,9 @@ func GossipTopicMappings(topic string, epoch primitives.Epoch) proto.Message {
 		}
 		return gossipMessage(topic)
 	case AttesterSlashingSubnetTopicFormat:
+		if epoch >= params.BeaconConfig().PQDasForkEpoch {
+			return &ethpb.AttesterSlashingPQDas{}
+		}
 		if epoch >= params.BeaconConfig().PQForkEpoch {
 			return &ethpb.AttesterSlashingPQ{}
 		}

@@ -118,6 +118,14 @@ ssz_methodical(
 )
 
 ssz_methodical(
+    name = "methodical_pq_das",
+    deps = [":beacon_state_go"],
+    config_file = "pq_das.yaml",
+    override_package_name = "eth",
+    out = "pq_das.ssz.go",
+)
+
+ssz_methodical(
     name = "methodical_heze",
     deps = [":beacon_state_go"],
     config_file = "heze.yaml",
@@ -194,6 +202,7 @@ go_library(
         "heze.go",
         "log.go",
         "pq.go",
+        "pq_das.go",
         "p2p_messages.go",
         "sync_committee_mainnet.go",
         "sync_committee_minimal.go",  # keep
@@ -201,6 +210,8 @@ go_library(
         "payload_attestation_minimal.go",  # keep
         "pq_committee_bits_mainnet.go",
         "pq_committee_bits_minimal.go",  # keep
+        "pq_das_committee_bits_mainnet.go",
+        "pq_das_committee_bits_minimal.go",  # keep
         ":methodical_altair", # keep
         ":methodical_bellatrix", # keep
         ":methodical_capella", # keep
@@ -210,6 +221,7 @@ go_library(
         ":methodical_gloas", # keep
         ":methodical_heze", # keep
         ":methodical_pq", # keep
+        ":methodical_pq_das", # keep
         ":methodical_non_core", # keep
         ":methodical_phase0", # keep
         "validator.go",
@@ -261,6 +273,7 @@ ssz_proto_files(
         "heze.proto",
         "light_client.proto",
         "pq.proto",
+        "pq_das.proto",
         "partial_data_columns.proto",
         "sync_committee.proto",
         "withdrawals.proto",

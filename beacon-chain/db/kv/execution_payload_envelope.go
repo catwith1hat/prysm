@@ -213,6 +213,13 @@ func decodeBlindedEnvelope(enc []byte) (*ethpb.SignedBlindedExecutionPayloadEnve
 	if err != nil {
 		return nil, errors.Wrap(err, "could not snappy decode envelope")
 	}
+	if hasPQDasKey(dec) {
+		pqd, err := decodeBlindedEnvelopePQDas(dec)
+		if err != nil {
+			return nil, err
+		}
+		return blindedEnvelopeFromPQDas(pqd), nil
+	}
 	if hasPQKey(dec) {
 		pq, err := decodeBlindedEnvelopePQ(dec)
 		if err != nil {

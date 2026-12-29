@@ -617,6 +617,11 @@ func (s *Server) lazyReaderForEvent(ctx context.Context, event *feed.Event, topi
 				att := structs.SingleAttFromConsensus(att)
 				return jsonMarshalReader(eventName, att)
 			}, nil
+		case *eth.SingleAttestationPQDas:
+			return func() io.Reader {
+				att := structs.SingleAttestationPQDasFromConsensus(att)
+				return jsonMarshalReader(eventName, att)
+			}, nil
 		default:
 			return nil, errors.Wrapf(errUnhandledEventData, "Unexpected type %T for the .Attestation field of SingleAttReceivedData", v.Attestation)
 		}

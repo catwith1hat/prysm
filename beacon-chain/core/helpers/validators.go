@@ -332,7 +332,7 @@ func ComputeProposerIndex(bState state.ReadOnlyBeaconState, activeIndices []prim
 	seedBuffer := make([]byte, len(seed)+8)
 	copy(seedBuffer, seed[:])
 	maxEffectiveBalance := cfg.MaxEffectiveBalanceElectra
-	if bState.Version() >= version.PQ {
+	if bState.Version() == version.PQ {
 		maxEffectiveBalance = cfg.MaxEffectiveBalanceIzar
 	}
 

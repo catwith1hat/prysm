@@ -536,7 +536,7 @@ func (s *Server) validatorState(ctx context.Context, stateId string) (state.Beac
 	cfg := params.BeaconConfig()
 	// A validator client whose clock runs slightly ahead asks at the first PQ slot before this node gets there.
 	currentEpoch := slots.ToEpoch(slots.At(s.TimeFetcher.GenesisTime(), time.Now().Add(cfg.MaximumGossipClockDisparityDuration())))
-	if stateId != "head" || st.Version() >= version.PQ || currentEpoch < cfg.PQForkEpoch {
+	if stateId != "head" || st.Version() == version.PQ || st.Version() == version.PQDas || currentEpoch < cfg.PQForkEpoch || currentEpoch >= cfg.PQDasForkEpoch {
 		return st, nil
 	}
 	return s.Stater.StateByEpoch(ctx, currentEpoch)
@@ -550,7 +550,7 @@ func decodeIds(w http.ResponseWriter, st state.BeaconState, rawIds []string, ign
 	for _, rawId := range rawIds {
 		pubkey, err := hexutil.Decode(rawId)
 		if err == nil {
-			if st.Version() >= version.PQ && len(pubkey) == fieldparams.XMSSPubkeyLength {
+			if st.Version() == version.PQ && len(pubkey) == fieldparams.XMSSPubkeyLength {
 				pubkey = append(make([]byte, stateutil.XMSSPubkeyPrefixLength), pubkey...)
 			}
 			if len(pubkey) != fieldparams.BLSPubkeyLength {

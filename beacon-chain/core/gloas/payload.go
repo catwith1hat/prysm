@@ -128,7 +128,11 @@ func validatePayloadConsistency(ctx context.Context, st state.BeaconState, envel
 		return errors.Errorf("envelope builder index does not match committed bid builder index: envelope=%d, bid=%d", envelope.BuilderIndex(), latestBid.BuilderIndex())
 	}
 
-	if (envelope.Version() >= version.Heze) != (slots.ToForkVersion(envelope.Slot()) >= version.Heze) {
+	if envelope.Version() == version.PQDas {
+		if slots.ToForkVersion(envelope.Slot()) != version.PQDas {
+			return errors.New("execution requests do not match the fork of the envelope slot")
+		}
+	} else if (envelope.Version() == version.Heze) != (slots.ToForkVersion(envelope.Slot()) == version.Heze) {
 		return errors.New("execution requests do not match the fork of the envelope slot")
 	}
 

@@ -44,7 +44,7 @@ func (s *Server) GetExecutionPayloadEnvelope(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	if blk, err := s.Blocker.Block(ctx, root[:]); err == nil && blk != nil && blk.Version() >= version.PQ {
+	if blk, err := s.Blocker.Block(ctx, root[:]); err == nil && blk != nil && blk.Version() == version.PQ {
 		s.writeEnvelopePQ(ctx, w, r, root)
 		return
 	}
@@ -132,7 +132,7 @@ func (s *Server) PublishExecutionPayloadEnvelope(w http.ResponseWriter, r *http.
 		return
 	}
 
-	if v >= version.PQ {
+	if v == version.PQ {
 		s.publishEnvelopePQ(ctx, w, r, body, blobDataIncluded)
 		return
 	}

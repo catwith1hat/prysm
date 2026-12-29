@@ -128,7 +128,7 @@ func (s *Service) validateSignedProposerPreferencesGossip(ctx context.Context, p
 	// validator's public key.
 	if pqPreferences != nil {
 		// Proposers and keys of the fork epoch are only known once the head state has crossed the upgrade.
-		if st.Version() < version.PQ {
+		if st.Version() != version.PQ {
 			return pubsub.ValidationIgnore, nil
 		}
 		if err := pq.VerifyProposerPreferences(st, pqPreferences); err != nil {
