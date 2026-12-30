@@ -136,7 +136,9 @@ func (s *Service) executionPayloadEnvelopesByRootRPCHandler(ctx context.Context,
 			}
 			SetStreamWriteDeadline(stream, defaultWriteDuration)
 			var chunkErr error
-			if isPQSlot(req.env.Message.Slot) {
+			if isPQDasSlot(req.env.Message.Slot) {
+				chunkErr = s.writeExecutionPayloadEnvelopePQDasChunk(ctx, stream, req.root, payload)
+			} else if isPQSlot(req.env.Message.Slot) {
 				chunkErr = s.writeExecutionPayloadEnvelopePQChunk(ctx, stream, req.root, payload)
 			} else {
 				chunkErr = WriteExecutionPayloadEnvelopeChunk(stream, s.cfg.p2p.Encoding(), &ethpb.SignedExecutionPayloadEnvelope{

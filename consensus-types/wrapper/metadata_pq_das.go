@@ -1,6 +1,9 @@
 package wrapper
 
 import (
+	"encoding/binary"
+	"fmt"
+
 	"github.com/OffchainLabs/go-bitfield"
 	pb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
 	"github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1/metadata"
@@ -58,23 +61,36 @@ func (m MetadataV4) Copy() metadata.Metadata {
 }
 
 func (m MetadataV4) MarshalSSZ() ([]byte, error) {
-	return m.md.MarshalSSZ()
+	return m.MarshalSSZTo(make([]byte, 0, 24))
 }
 
 func (m MetadataV4) MarshalSSZTo(dst []byte) ([]byte, error) {
-	return m.md.MarshalSSZTo(dst)
+	dst = binary.LittleEndian.AppendUint64(dst, m.md.SeqNumber)
+	var att [8]byte
+	copy(att[:], m.md.Attnets)
+	dst = append(dst, att[:]...)
+	dst = binary.LittleEndian.AppendUint64(dst, m.md.CustodyGroupCount)
+	return dst, nil
 }
 
 func (m MetadataV4) SizeSSZ() int {
-	return m.md.SizeSSZ()
+	return 24
 }
 
 func (m MetadataV4) MaxSizeSSZ() int {
-	return m.SizeSSZ()
+	return 24
 }
 
 func (m MetadataV4) UnmarshalSSZ(buf []byte) error {
-	return m.md.UnmarshalSSZ(buf)
+	if len(buf) != 24 {
+		return fmt.Errorf("expected 24 bytes for MetadataV4, got %d", len(buf))
+	}
+	m.md.SeqNumber = binary.LittleEndian.Uint64(buf[0:8])
+	att := make(bitfield.Bitvector128, 16)
+	copy(att[:8], buf[8:16])
+	m.md.Attnets = att
+	m.md.CustodyGroupCount = binary.LittleEndian.Uint64(buf[16:24])
+	return nil
 }
 
 func (MetadataV4) MetadataObjV0() *pb.MetaDataV0 {

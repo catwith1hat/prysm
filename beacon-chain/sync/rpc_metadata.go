@@ -130,23 +130,14 @@ func (s *Service) metaDataHandler(_ context.Context, _ any, stream libp2pcore.St
 		}
 
 	case p2p.SchemaVersionV4:
-		if slots.ToEpoch(s.cfg.clock.CurrentSlot()) >= params.BeaconConfig().PQDasForkEpoch {
-			attnets := bitfield.NewBitvector128()
-			copy(attnets, metadata.AttnetsBitfield())
-			metadata = wrapper.WrappedMetadataV4(
-				&pb.MetaDataV4{
-					Attnets:           attnets,
-					SeqNumber:         metadata.SequenceNumber(),
-					CustodyGroupCount: metadata.CustodyGroupCount(),
-				})
-		} else {
-			metadata = wrapper.WrappedMetadataV3(
-				&pb.MetaDataV3{
-					Attnets:           metadata.AttnetsBitfield(),
-					SeqNumber:         metadata.SequenceNumber(),
-					CustodyGroupCount: metadata.CustodyGroupCount(),
-				})
-		}
+		att128 := make(bitfield.Bitvector128, 16)
+		copy(att128[:8], metadata.AttnetsBitfield())
+		metadata = wrapper.WrappedMetadataV4(
+			&pb.MetaDataV4{
+				Attnets:           att128,
+				SeqNumber:         metadata.SequenceNumber(),
+				CustodyGroupCount: metadata.CustodyGroupCount(),
+			})
 	}
 
 	// Write the METADATA response into the stream.

@@ -188,7 +188,9 @@ func (s *Service) streamCanonicalEnvelopes(ctx context.Context, rp rangeParams, 
 		}
 		SetStreamWriteDeadline(stream, defaultWriteDuration)
 		var chunkErr error
-		if isPQSlot(c.env.Message.Slot) {
+		if isPQDasSlot(c.env.Message.Slot) {
+			chunkErr = s.writeExecutionPayloadEnvelopePQDasChunk(ctx, stream, bytesutil.ToBytes32(c.env.Message.BeaconBlockRoot), payload)
+		} else if isPQSlot(c.env.Message.Slot) {
 			chunkErr = s.writeExecutionPayloadEnvelopePQChunk(ctx, stream, bytesutil.ToBytes32(c.env.Message.BeaconBlockRoot), payload)
 		} else {
 			chunkErr = WriteExecutionPayloadEnvelopeChunk(stream, s.cfg.p2p.Encoding(), &pb.SignedExecutionPayloadEnvelope{

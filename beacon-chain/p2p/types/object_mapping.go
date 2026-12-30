@@ -98,6 +98,11 @@ func InitializeDataMaps() {
 				&ethpb.SignedBeaconBlockPQ{Block: &ethpb.BeaconBlockPQ{Body: &ethpb.BeaconBlockBodyPQ{}}},
 			)
 		},
+		bytesutil.ToBytes4(params.BeaconConfig().PQDasForkVersion): func() (interfaces.ReadOnlySignedBeaconBlock, error) {
+			return blocks.NewSignedBeaconBlock(
+				&ethpb.SignedBeaconBlockPQDas{Message: &ethpb.BeaconBlockPQDas{Body: &ethpb.BeaconBlockBodyPQDas{}}},
+			)
+		},
 		bytesutil.ToBytes4(params.BeaconConfig().HezeForkVersion): func() (interfaces.ReadOnlySignedBeaconBlock, error) {
 			return blocks.NewSignedBeaconBlock(
 				&ethpb.SignedBeaconBlockHeze{Block: &ethpb.BeaconBlockHeze{Body: &ethpb.BeaconBlockBodyHeze{}}},
@@ -171,6 +176,9 @@ func InitializeDataMaps() {
 		bytesutil.ToBytes4(params.BeaconConfig().PQForkVersion): func() (ethpb.Att, error) {
 			return &ethpb.SingleAttestationPQ{}, nil
 		},
+		bytesutil.ToBytes4(params.BeaconConfig().PQDasForkVersion): func() (ethpb.Att, error) {
+			return &ethpb.SingleAttestationPQDas{}, nil
+		},
 		bytesutil.ToBytes4(params.BeaconConfig().HezeForkVersion): func() (ethpb.Att, error) {
 			return &ethpb.SingleAttestation{}, nil
 		},
@@ -235,6 +243,9 @@ func InitializeDataMaps() {
 		},
 		bytesutil.ToBytes4(params.BeaconConfig().PQForkVersion): func() (ethpb.AttSlashing, error) {
 			return &ethpb.AttesterSlashingPQ{}, nil
+		},
+		bytesutil.ToBytes4(params.BeaconConfig().PQDasForkVersion): func() (ethpb.AttSlashing, error) {
+			return &ethpb.AttesterSlashingPQDas{}, nil
 		},
 		bytesutil.ToBytes4(params.BeaconConfig().HezeForkVersion): func() (ethpb.AttSlashing, error) {
 			return &ethpb.AttesterSlashingElectra{}, nil
@@ -311,6 +322,9 @@ func InitializeDataMaps() {
 			return &ethpb.DataColumnSidecarGloas{}, nil
 		},
 		bytesutil.ToBytes4(params.BeaconConfig().PQForkVersion): func() (ssz.Unmarshaler, error) {
+			return &ethpb.DataColumnSidecarGloas{}, nil
+		},
+		bytesutil.ToBytes4(params.BeaconConfig().PQDasForkVersion): func() (ssz.Unmarshaler, error) {
 			return &ethpb.DataColumnSidecarGloas{}, nil
 		},
 		bytesutil.ToBytes4(params.BeaconConfig().HezeForkVersion): func() (ssz.Unmarshaler, error) {

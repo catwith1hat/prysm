@@ -17,8 +17,36 @@ import (
 	"github.com/pkg/errors"
 )
 
+func isPQDasSlot(slot primitives.Slot) bool {
+	return slots.ToEpoch(slot) >= params.BeaconConfig().PQDasForkEpoch
+}
+
 func isPQSlot(slot primitives.Slot) bool {
 	return slots.ToEpoch(slot) >= params.BeaconConfig().PQForkEpoch
+}
+
+func (s *Service) writeExecutionPayloadEnvelopePQDasChunk(ctx context.Context, stream libp2pcore.Stream, root [32]byte, payload *enginev1.ExecutionPayloadGloas) error {
+	reader, ok := s.cfg.beaconDB.(interface {
+		ExecutionPayloadEnvelopePQDas(context.Context, [32]byte) (*ethpb.SignedBlindedExecutionPayloadEnvelopePQDas, error)
+	})
+	if !ok {
+		return errors.New("beacon db does not support ExecutionPayloadEnvelopePQDas")
+	}
+	blinded, err := reader.ExecutionPayloadEnvelopePQDas(ctx, root)
+	if err != nil {
+		return err
+	}
+	envelope := &ethpb.SignedExecutionPayloadEnvelopePQDas{
+		Message: &ethpb.ExecutionPayloadEnvelopePQDas{
+			Payload:               payload,
+			ExecutionRequests:     blinded.Message.ExecutionRequests,
+			BuilderIndex:          blinded.Message.BuilderIndex,
+			BeaconBlockRoot:       blinded.Message.BeaconBlockRoot,
+			ParentBeaconBlockRoot: blinded.Message.ParentBeaconBlockRoot,
+		},
+		Signature: blinded.Signature,
+	}
+	return writeEnvelopeChunk(stream, s.cfg.p2p.Encoding(), primitives.Slot(payload.SlotNumber), envelope)
 }
 
 // The shared DB reader drops the PQ requests and signature, so the full envelope is rebuilt from the PQ record.
