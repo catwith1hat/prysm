@@ -10,6 +10,7 @@ import (
 	"github.com/OffchainLabs/prysm/v7/consensus-types/interfaces"
 	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
 	"github.com/OffchainLabs/prysm/v7/monitoring/tracing/trace"
+	enginev1 "github.com/OffchainLabs/prysm/v7/proto/engine/v1"
 	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
 	validatorpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1/validator-client"
 	"github.com/OffchainLabs/prysm/v7/runtime/version"
@@ -40,7 +41,31 @@ func (v *validator) signExecutionPayloadEnvelope(
 		return nil, errors.New("nil domain data")
 	}
 
-	signingRoot, err := signing.ComputeSigningRoot(envelope, domain.SignatureDomain)
+	var signingRoot [32]byte
+	if epoch >= params.BeaconConfig().PQDasForkEpoch {
+		var reqsPQDas *enginev1.ExecutionRequestsPQDas
+		if envelope.ExecutionRequests != nil {
+			reqsPQDas = &enginev1.ExecutionRequestsPQDas{
+				Deposits:        envelope.ExecutionRequests.Deposits,
+				Withdrawals:     envelope.ExecutionRequests.Withdrawals,
+				Consolidations:  envelope.ExecutionRequests.Consolidations,
+				BuilderDeposits: envelope.ExecutionRequests.BuilderDeposits,
+				BuilderExits:    envelope.ExecutionRequests.BuilderExits,
+			}
+		} else {
+			reqsPQDas = &enginev1.ExecutionRequestsPQDas{}
+		}
+		pqDasEnv := &ethpb.ExecutionPayloadEnvelopePQDas{
+			Payload:               envelope.Payload,
+			ExecutionRequests:     reqsPQDas,
+			BuilderIndex:          envelope.BuilderIndex,
+			BeaconBlockRoot:       envelope.BeaconBlockRoot,
+			ParentBeaconBlockRoot: envelope.ParentBeaconBlockRoot,
+		}
+		signingRoot, err = signing.ComputeSigningRoot(pqDasEnv, domain.SignatureDomain)
+	} else {
+		signingRoot, err = signing.ComputeSigningRoot(envelope, domain.SignatureDomain)
+	}
 	if err != nil {
 		return nil, errors.Wrap(err, "could not compute signing root")
 	}

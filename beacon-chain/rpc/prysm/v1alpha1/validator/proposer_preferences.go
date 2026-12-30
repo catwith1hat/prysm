@@ -87,7 +87,17 @@ func (vs *Server) SubmitSignedProposerPreferences(
 			continue
 		}
 
-		if err := vs.P2P.BroadcastForEpoch(ctx, msg, slots.ToEpoch(proposalSlot)); err != nil {
+		if slots.ToEpoch(proposalSlot) >= params.BeaconConfig().PQDasForkEpoch {
+			pqDasMsg := &ethpb.SignedProposerPreferencesPQDas{
+				Message:   msg.Message,
+				Signature: msg.Signature,
+			}
+			if err := vs.P2P.BroadcastForEpoch(ctx, pqDasMsg, slots.ToEpoch(proposalSlot)); err != nil {
+				return nil, status.Errorf(codes.Internal,
+					"Could not broadcast signed proposer preferences (broadcast %d/%d): %v",
+					broadcast, len(req.SignedProposerPreferences), err)
+			}
+		} else if err := vs.P2P.BroadcastForEpoch(ctx, msg, slots.ToEpoch(proposalSlot)); err != nil {
 			return nil, status.Errorf(codes.Internal,
 				"Could not broadcast signed proposer preferences (broadcast %d/%d): %v",
 				broadcast, len(req.SignedProposerPreferences), err)

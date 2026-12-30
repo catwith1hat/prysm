@@ -10,6 +10,7 @@ import (
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/blocks"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/heze"
+	pqdas "github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/time"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/state"
 	fieldparams "github.com/OffchainLabs/prysm/v7/config/fieldparams"
@@ -304,6 +305,16 @@ func (vs *Server) applyParentExecutionPayloadToHead(ctx context.Context, head st
 		return errors.Wrap(err, "could not get parent block slot")
 	}
 	if slots.ToEpoch(parentSlot) < params.BeaconConfig().GloasForkEpoch {
+		return nil
+	}
+	if head.Version() == version.PQDas {
+		reqs, err := vs.parentExecutionRequestsPQDas(ctx, parentRoot, true)
+		if err != nil {
+			return errors.Wrap(err, "could not get parent execution payload envelope")
+		}
+		if err := pqdas.ApplyParentExecutionPayloadPQDas(ctx, head, reqs); err != nil {
+			return errors.Wrap(err, "could not apply parent execution payload")
+		}
 		return nil
 	}
 	// TODO: replace DB lookup with a single-entry cache (blockroot → envelope).

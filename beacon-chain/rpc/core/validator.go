@@ -544,11 +544,6 @@ func (s *Service) GetAttestationData(
 
 	currentHeadRoot, currentHeadFull, headState, fcRoot, isPayloadFull := s.HeadFetcher.HeadAndCanonicalNodeAtSlot(req.Slot)
 	headRoot := currentHeadRoot[:]
-	targetEpoch := slots.ToEpoch(req.Slot)
-	targetRoot, err := s.HeadFetcher.TargetRootForEpoch(currentHeadRoot, targetEpoch)
-	if err != nil {
-		return nil, &RpcError{Reason: Internal, Err: errors.Wrap(err, "could not get target root")}
-	}
 
 	if headState == nil {
 		headState, err = s.HeadFetcher.HeadStateReadOnly(ctx)
@@ -561,6 +556,18 @@ func (s *Service) GetAttestationData(
 		if err != nil {
 			return nil, &RpcError{Reason: Internal, Err: errors.Errorf("could not process slots up to %d: %v", req.Slot, err)}
 		}
+	}
+	targetEpoch := slots.ToEpoch(req.Slot)
+	if headState.Version() == version.PQDas {
+		curRoundStart, err := headState.CurrentRoundStartEpoch()
+		if err != nil {
+			return nil, &RpcError{Reason: Internal, Err: errors.Wrap(err, "could not get current round start epoch")}
+		}
+		targetEpoch = curRoundStart
+	}
+	targetRoot, err := s.HeadFetcher.TargetRootForEpoch(currentHeadRoot, targetEpoch)
+	if err != nil {
+		return nil, &RpcError{Reason: Internal, Err: errors.Wrap(err, "could not get target root")}
 	}
 	justifiedCheckpoint := headState.CurrentJustifiedCheckpoint()
 	if slots.ToEpoch(req.Slot) >= params.BeaconConfig().GloasForkEpoch && fcRoot != currentHeadRoot {

@@ -4,8 +4,10 @@ import (
 	"context"
 
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/rpc/core"
+	"github.com/OffchainLabs/prysm/v7/config/params"
 	"github.com/OffchainLabs/prysm/v7/encoding/bytesutil"
 	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
+	"github.com/OffchainLabs/prysm/v7/time/slots"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -39,6 +41,9 @@ func (vs *Server) GetSyncMessageBlockRoot(
 // SubmitSyncMessage submits the sync committee message to the network.
 // It also saves the sync committee message into the pending pool for block inclusion.
 func (vs *Server) SubmitSyncMessage(ctx context.Context, msg *ethpb.SyncCommitteeMessage) (*emptypb.Empty, error) {
+	if msg != nil && slots.ToEpoch(msg.Slot) >= params.BeaconConfig().PQDasForkEpoch {
+		return &emptypb.Empty{}, nil
+	}
 	if err := vs.CoreService.SubmitSyncMessage(ctx, msg); err != nil {
 		return &emptypb.Empty{}, status.Errorf(core.ErrorReasonToGRPC(err.Reason), "error=%s", err.Err)
 	}
@@ -125,6 +130,9 @@ func (vs *Server) aggregatorSyncMessageRoot(ctx context.Context, pubkey []byte, 
 func (vs *Server) SubmitSignedContributionAndProof(
 	ctx context.Context, s *ethpb.SignedContributionAndProof,
 ) (*emptypb.Empty, error) {
+	if s != nil && s.Message != nil && s.Message.Contribution != nil && slots.ToEpoch(s.Message.Contribution.Slot) >= params.BeaconConfig().PQDasForkEpoch {
+		return &emptypb.Empty{}, nil
+	}
 	err := vs.CoreService.SubmitSignedContributionAndProof(ctx, s)
 	if err != nil {
 		return &emptypb.Empty{}, status.Errorf(core.ErrorReasonToGRPC(err.Reason), "error=%s", err.Err)

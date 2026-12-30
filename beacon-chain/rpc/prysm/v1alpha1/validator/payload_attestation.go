@@ -76,6 +76,21 @@ func (vs *Server) SubmitPayloadAttestation(
 		return nil, status.Errorf(codes.InvalidArgument, "Invalid payload attestation signature: %v", err)
 	}
 
+	if slots.ToEpoch(msg.Data.Slot) >= params.BeaconConfig().PQDasForkEpoch {
+		pqDasMsg := &ethpb.PayloadAttestationMessagePQDas{
+			ValidatorIndex: msg.ValidatorIndex,
+			Data:           msg.Data,
+			Signature:      msg.Signature,
+		}
+		if err := vs.P2P.Broadcast(cltel.VoteHandoff(ctx, cltel.PTCVote(msg), false), pqDasMsg); err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not broadcast payload attestation message: %v", err)
+		}
+		if err := vs.PayloadAttestationReceiver.ReceivePayloadAttestationMessage(ctx, msg); err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not process payload attestation message: %v", err)
+		}
+		return &emptypb.Empty{}, nil
+	}
+
 	if err := vs.P2P.Broadcast(cltel.VoteHandoff(ctx, cltel.PTCVote(msg), false), msg); err != nil {
 		return nil, status.Errorf(codes.Internal, "Could not broadcast payload attestation message: %v", err)
 	}

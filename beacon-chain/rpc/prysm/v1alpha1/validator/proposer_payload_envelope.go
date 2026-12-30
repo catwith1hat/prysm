@@ -28,6 +28,7 @@ import (
 	"github.com/sirupsen/logrus"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/emptypb"
 )
 
@@ -205,7 +206,25 @@ func (vs *Server) PublishExecutionPayloadEnvelopeV2(
 		}
 	}
 
-	roSigned, err := consensusblocks.WrappedROSignedExecutionPayloadEnvelope(signed)
+	var roSigned interfaces.ROSignedExecutionPayloadEnvelope
+	var broadcastMsg proto.Message
+	if slots.ToEpoch(envSlot) >= params.BeaconConfig().PQDasForkEpoch {
+		pqDasSigned := &ethpb.SignedExecutionPayloadEnvelopePQDas{
+			Message: &ethpb.ExecutionPayloadEnvelopePQDas{
+				Payload:               signed.Message.Payload,
+				ExecutionRequests:     executionRequestsPQDasFromGloas(signed.Message.ExecutionRequests),
+				BuilderIndex:          signed.Message.BuilderIndex,
+				BeaconBlockRoot:       signed.Message.BeaconBlockRoot,
+				ParentBeaconBlockRoot: signed.Message.ParentBeaconBlockRoot,
+			},
+			Signature: signed.Signature,
+		}
+		roSigned, err = consensusblocks.WrappedROSignedExecutionPayloadEnvelopePQDas(pqDasSigned)
+		broadcastMsg = pqDasSigned
+	} else {
+		roSigned, err = consensusblocks.WrappedROSignedExecutionPayloadEnvelope(signed)
+		broadcastMsg = signed
+	}
 	if err != nil {
 		return nil, status.Errorf(codes.Internal, "could not wrap signed envelope: %v", err)
 	}
@@ -226,7 +245,7 @@ func (vs *Server) PublishExecutionPayloadEnvelopeV2(
 	}
 
 	object := cltel.Object{Kind: cltel.KindEnvelope, Slot: uint64(envSlot), BuilderIndex: uint64(signed.Message.BuilderIndex), Root: beaconBlockRoot, BlockHash: bytesutil.ToBytes32(signed.Message.Payload.BlockHash)}
-	if err := vs.P2P.Broadcast(cltel.Submitted(ctx, object), signed); err != nil {
+	if err := vs.P2P.Broadcast(cltel.Submitted(ctx, object), broadcastMsg); err != nil {
 		return nil, status.Errorf(codes.Internal, "failed to broadcast execution payload envelope: %v", err)
 	}
 

@@ -130,6 +130,10 @@ func (s *Service) SyncCommitteeDuties(ctx context.Context, st state.ReadOnlyBeac
 	_, span := trace.StartSpan(ctx, "coreService.SyncCommitteeDuties")
 	defer span.End()
 
+	if st.Version() == version.PQ || st.Version() == version.PQDas {
+		return []*SyncCommitteeDutyResult{}, nil
+	}
+
 	// The state holds the sync committees for its own period and the next one.
 	currentEpoch := slots.ToEpoch(st.Slot())
 	currentPeriod := slots.SyncCommitteePeriod(currentEpoch)

@@ -291,11 +291,13 @@ func logProposedBlock(log *logrus.Entry, blk interfaces.SignedBeaconBlock, blkRo
 		if n := bid.BlobKzgCommitmentCount(); n != 0 {
 			log = log.WithField("kzgCommitmentCount", n)
 		}
-		payloadAtts, err := blk.Block().Body().PayloadAttestations()
-		if err != nil {
-			return errors.Wrap(err, "failed to get payload attestations")
+		if blk.Version() != version.PQ && blk.Version() != version.PQDas {
+			payloadAtts, err := blk.Block().Body().PayloadAttestations()
+			if err != nil {
+				return errors.Wrap(err, "failed to get payload attestations")
+			}
+			log = log.WithField("payloadAttestationCount", len(payloadAtts))
 		}
-		log = log.WithField("payloadAttestationCount", len(payloadAtts))
 	}
 
 	br := bytesutil.ShortRoot(blkRoot)
