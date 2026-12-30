@@ -7,6 +7,7 @@ import (
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/feed"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/feed/operation"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
+	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/rpc/core"
 	"github.com/OffchainLabs/prysm/v7/config/features"
 	"github.com/OffchainLabs/prysm/v7/config/params"
@@ -89,6 +90,36 @@ func (vs *Server) ProposeAttestationElectra(ctx context.Context, singleAtt *ethp
 
 	if vs.SyncChecker.Syncing() {
 		return nil, status.Errorf(codes.Unavailable, "Syncing to latest head, not ready to respond")
+	}
+
+	if singleAtt != nil && singleAtt.Data != nil && slots.ToEpoch(singleAtt.Data.Slot) >= params.BeaconConfig().PQDasForkEpoch {
+		pqDasAtt := &ethpb.SingleAttestationPQDas{
+			CommitteeIndex: singleAtt.CommitteeId,
+			AttesterIndex:  singleAtt.AttesterIndex,
+			Data:           singleAtt.Data,
+			Signature:      singleAtt.Signature,
+		}
+		targetState, err := vs.AttestationStateFetcher.AttestationTargetState(ctx, singleAtt.Data.Target)
+		if err != nil {
+			return nil, status.Error(codes.Internal, "Could not get target state")
+		}
+		if err := pq_das.VerifySingleAttestationSignature(targetState, pqDasAtt); err != nil {
+			return nil, status.Error(codes.InvalidArgument, "Incorrect PQ-DAS attestation signature")
+		}
+		root, err := singleAtt.Data.HashTreeRoot()
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not get attestation root: %v", err)
+		}
+		sCount, err := pq_das.GetCommitteeCountPerSlot(targetState, slots.ToEpoch(singleAtt.Data.Slot))
+		if err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not get PQ-DAS committee count: %v", err)
+		}
+		subnet := pq_das.ComputeSubnetForAttestation(sCount, singleAtt.Data.Slot, singleAtt.CommitteeId)
+		if err := vs.P2P.BroadcastAttestation(ctx, subnet, pqDasAtt); err != nil {
+			return nil, status.Errorf(codes.Internal, "Could not broadcast PQ-DAS attestation: %v", err)
+		}
+		pq_das.SaveSingleAttestation(pqDasAtt)
+		return &ethpb.AttestResponse{AttestationDataRoot: root[:]}, nil
 	}
 
 	resp, err := vs.proposeAtt(ctx, singleAtt, singleAtt.GetCommitteeIndex())

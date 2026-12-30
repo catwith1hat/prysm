@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/cache"
+	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/config/features"
 	"github.com/OffchainLabs/prysm/v7/config/params"
 	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
@@ -18,6 +19,10 @@ import (
 func (s *Service) committeeIndexBeaconAttestationSubscriber(_ context.Context, msg proto.Message) error {
 	if single, ok := msg.(*eth.SingleAttestationPQ); ok {
 		s.cfg.pqAttPool.Save(single)
+		return nil
+	}
+	if single, ok := msg.(*eth.SingleAttestationPQDas); ok {
+		pq_das.SaveSingleAttestation(single)
 		return nil
 	}
 	a, ok := msg.(eth.Att)
