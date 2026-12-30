@@ -63,6 +63,8 @@ func (s *Service) validateExecutionPayloadEnvelope(ctx context.Context, pid peer
 		e, err = blocks.WrappedROSignedExecutionPayloadEnvelope(t)
 	case *ethpb.SignedExecutionPayloadEnvelopePQ:
 		e, err = blocks.WrappedROSignedExecutionPayloadEnvelopePQ(t)
+	case *ethpb.SignedExecutionPayloadEnvelopePQDas:
+		e, err = blocks.WrappedROSignedExecutionPayloadEnvelopePQDas(t)
 	default:
 		return pubsub.ValidationReject, errWrongMessage
 	}
@@ -338,6 +340,8 @@ func (s *Service) executionPayloadEnvelopeSubscriber(ctx context.Context, msg pr
 		env, err = blocks.WrappedROSignedExecutionPayloadEnvelope(t)
 	case *ethpb.SignedExecutionPayloadEnvelopePQ:
 		env, err = blocks.WrappedROSignedExecutionPayloadEnvelopePQ(t)
+	case *ethpb.SignedExecutionPayloadEnvelopePQDas:
+		env, err = blocks.WrappedROSignedExecutionPayloadEnvelopePQDas(t)
 	default:
 		return errWrongMessage
 	}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/cache"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq"
+	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/transition"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/p2p"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/verification"
@@ -41,14 +42,20 @@ func (s *Service) validateSignedProposerPreferencesGossip(ctx context.Context, p
 	}
 
 	var pqPreferences *ethpb.SignedProposerPreferencesPQ
+	var pqDasPreferences *ethpb.SignedProposerPreferencesPQDas
 	signedPreferences, ok := m.(*ethpb.SignedProposerPreferences)
 	if !ok {
-		pqPreferences, ok = m.(*ethpb.SignedProposerPreferencesPQ)
-		if !ok {
-			return pubsub.ValidationReject, errWrongMessage
+		if pqDas, isPQDas := m.(*ethpb.SignedProposerPreferencesPQDas); isPQDas {
+			pqDasPreferences = pqDas
+			signedPreferences = &ethpb.SignedProposerPreferences{Message: pqDas.Message, Signature: make([]byte, fieldparams.BLSSignatureLength)}
+		} else {
+			pqPreferences, ok = m.(*ethpb.SignedProposerPreferencesPQ)
+			if !ok {
+				return pubsub.ValidationReject, errWrongMessage
+			}
+			// The shared checks and the cache read only the message, so a BLS shaped copy carries it.
+			signedPreferences = &ethpb.SignedProposerPreferences{Message: pqPreferences.Message, Signature: make([]byte, fieldparams.BLSSignatureLength)}
 		}
-		// The shared checks and the cache read only the message, so a BLS shaped copy carries it.
-		signedPreferences = &ethpb.SignedProposerPreferences{Message: pqPreferences.Message, Signature: make([]byte, fieldparams.BLSSignatureLength)}
 	}
 	if signedPreferences.Message == nil {
 		return pubsub.ValidationReject, errNilMessage
@@ -132,6 +139,13 @@ func (s *Service) validateSignedProposerPreferencesGossip(ctx context.Context, p
 			return pubsub.ValidationIgnore, nil
 		}
 		if err := pq.VerifyProposerPreferences(st, pqPreferences); err != nil {
+			return pubsub.ValidationReject, err
+		}
+	} else if pqDasPreferences != nil {
+		if st.Version() != version.PQDas {
+			return pubsub.ValidationIgnore, nil
+		}
+		if err := pq_das.VerifyProposerPreferencesSignature(st, pqDasPreferences); err != nil {
 			return pubsub.ValidationReject, err
 		}
 	} else if err := v.VerifySignature(st); err != nil {

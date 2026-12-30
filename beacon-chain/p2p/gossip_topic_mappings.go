@@ -245,6 +245,17 @@ func init() {
 	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedExecutionPayloadBidPQ]()] = ExecutionPayloadBidTopicFormat
 	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedProposerPreferencesPQ]()] = SignedProposerPreferencesTopicFormat
 
+	// Specially handle PQDas objects.
+	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedBeaconBlockPQDas]()] = BlockSubnetTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.SingleAttestationPQDas]()] = AttestationSubnetTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.AttesterSlashingPQDas]()] = AttesterSlashingSubnetTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedExecutionPayloadEnvelopePQDas]()] = ExecutionPayloadEnvelopeTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.PayloadAttestationMessagePQDas]()] = PayloadAttestationMessageTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.ProposerSlashingPQDas]()] = ProposerSlashingSubnetTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedExecutionPayloadBidPQDas]()] = ExecutionPayloadBidTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedProposerPreferencesPQDas]()] = SignedProposerPreferencesTopicFormat
+	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedVoluntaryExitPQDas]()] = ExitSubnetTopicFormat
+
 	// Specially handle Heze objects.
 	GossipTypeMapping[reflect.TypeFor[*ethpb.SignedBeaconBlockHeze]()] = BlockSubnetTopicFormat
 

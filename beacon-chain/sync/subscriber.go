@@ -265,16 +265,26 @@ func (s *Service) registerSubscribers(nse params.NetworkScheduleEntry) bool {
 	digestSlot := func(currentSlot primitives.Slot) primitives.Slot {
 		return max(currentSlot, slots.UnsafeEpochStart(nse.Epoch))
 	}
+	maxSubnets := params.BeaconConfig().AttestationSubnetCountAtEpoch(nse.Epoch)
+	filterSubnetsForDigest := func(in map[uint64]bool) map[uint64]bool {
+		out := make(map[uint64]bool, len(in))
+		for sub := range in {
+			if sub < maxSubnets {
+				out[sub] = true
+			}
+		}
+		return out
+	}
 	s.spawn(func() {
 		s.subscribeWithParameters(subscribeParameters{
 			topicFormat: p2p.AttestationSubnetTopicFormat,
 			validate:    s.validateCommitteeIndexBeaconAttestation,
 			handle:      s.committeeIndexBeaconAttestationSubscriber,
 			getSubnetsToJoin: func(currentSlot primitives.Slot) map[uint64]bool {
-				return s.persistentAndAggregatorSubnetIndices(digestSlot(currentSlot))
+				return filterSubnetsForDigest(s.persistentAndAggregatorSubnetIndices(digestSlot(currentSlot)))
 			},
 			getSubnetsRequiringPeers: func(currentSlot primitives.Slot) map[uint64]bool {
-				return attesterSubnetIndices(digestSlot(currentSlot))
+				return filterSubnetsForDigest(attesterSubnetIndices(digestSlot(currentSlot)))
 			},
 			nse: nse,
 		})
@@ -857,6 +867,9 @@ func (s *Service) persistentAndAggregatorSubnetIndices(currentSlot primitives.Sl
 		subnets := make(map[uint64]bool)
 		count := params.BeaconConfig().AttestationSubnetCountAtEpoch(epoch)
 		perNode := min(params.BeaconConfig().SubnetsPerNodePQDas, count)
+		if flags.Get().SubscribeToAllSubnets {
+			perNode = count
+		}
 		for i := range perNode {
 			subnets[i] = true
 		}

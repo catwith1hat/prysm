@@ -41,13 +41,16 @@ func (s *Service) validatePayloadAttestation(ctx context.Context, pid peer.ID, m
 		return pubsub.ValidationReject, err
 	}
 	var pqMsg *eth.PayloadAttestationMessagePQ
+	var pqDasMsg *eth.PayloadAttestationMessagePQDas
 	att, ok := m.(*eth.PayloadAttestationMessage)
 	if !ok {
-		pqMsg, ok = m.(*eth.PayloadAttestationMessagePQ)
-		if !ok {
+		if pqDasMsg, ok = m.(*eth.PayloadAttestationMessagePQDas); ok {
+			att = payloadAttestationStandInPQDas(pqDasMsg)
+		} else if pqMsg, ok = m.(*eth.PayloadAttestationMessagePQ); ok {
+			att = payloadAttestationStandIn(pqMsg)
+		} else {
 			return pubsub.ValidationReject, errWrongMessage
 		}
-		att = payloadAttestationStandIn(pqMsg)
 	}
 	cltel.VoteReceived(ctx, cltel.PTCVote(m))
 	pa, err := payloadattestation.NewReadOnly(att)
@@ -82,6 +85,10 @@ func (s *Service) validatePayloadAttestation(ctx context.Context, pid peer.ID, m
 	// (a client MAY queue attestation for processing once the block is retrieved. Note a client might want to request payload after).
 	if pqMsg != nil {
 		if res, err := s.validatePayloadAttestationPQ(ctx, v, pa, pqMsg); res != pubsub.ValidationAccept {
+			return res, err
+		}
+	} else if pqDasMsg != nil {
+		if res, err := s.validatePayloadAttestationPQDas(ctx, v, pa, pqDasMsg); res != pubsub.ValidationAccept {
 			return res, err
 		}
 	} else {
