@@ -45,7 +45,10 @@ func (s signedExecutionPayloadEnvelopePQDas) Signature() [field_params.BLSSignat
 }
 
 func (s signedExecutionPayloadEnvelopePQDas) XMSSSignature() []byte {
-	return s.s.Signature
+	if len(s.s.Signature) == xmssSignatureLength {
+		return s.s.Signature
+	}
+	return nil
 }
 
 func (s signedExecutionPayloadEnvelopePQDas) IsNil() bool {

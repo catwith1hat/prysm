@@ -252,7 +252,7 @@ func (s *Service) ForkchoiceUpdated(
 		if err != nil {
 			return nil, nil, handleRPCError(err)
 		}
-	case version.Gloas, version.Heze, version.PQ:
+	case version.Gloas, version.Heze, version.PQ, version.PQDas:
 		a, err := attrs.PbV4()
 		if err != nil {
 			return nil, nil, err

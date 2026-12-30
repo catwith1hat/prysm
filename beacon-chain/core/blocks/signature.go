@@ -127,6 +127,19 @@ func VerifyBlockSignatureUsingCurrentFork(beaconState state.ReadOnlyBeaconState,
 		}
 		return nil
 	}
+	if blk.Version() == version.PQDas {
+		roVal, err := beaconState.ValidatorAtIndexReadOnly(blk.Block().ProposerIndex())
+		if err != nil {
+			return err
+		}
+		if roVal.IsPQ(currentEpoch) {
+			pqPk := roVal.PQPubkey()
+			if err := pq.VerifySigningRoot(pqPk[:], blkRoot, domain, blk.XMSSSignature()); err != nil {
+				return ErrInvalidSignature
+			}
+			return nil
+		}
+	}
 	sig := blk.Signature()
 	if err := signing.VerifyBlockSigningRoot(proposerPubKey, sig[:], domain, func() ([32]byte, error) {
 		return blkRoot, nil

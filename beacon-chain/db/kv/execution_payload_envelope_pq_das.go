@@ -6,6 +6,7 @@ import (
 	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
 	"github.com/OffchainLabs/prysm/v7/encoding/bytesutil"
 	"github.com/OffchainLabs/prysm/v7/monitoring/tracing/trace"
+	enginev1 "github.com/OffchainLabs/prysm/v7/proto/engine/v1"
 	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
 	"github.com/golang/snappy"
 	"github.com/pkg/errors"
@@ -79,9 +80,14 @@ func decodeBlindedEnvelopePQDas(dec []byte) (*ethpb.SignedBlindedExecutionPayloa
 }
 
 func blindedEnvelopeFromPQDas(pq *ethpb.SignedBlindedExecutionPayloadEnvelopePQDas) *ethpb.SignedBlindedExecutionPayloadEnvelope {
+	var reqs *enginev1.ExecutionRequestsGloas
+	if pq.Message.ExecutionRequests != nil {
+		reqs = pq.Message.ExecutionRequests.Gloas()
+	}
 	return &ethpb.SignedBlindedExecutionPayloadEnvelope{
 		Message: &ethpb.BlindedExecutionPayloadEnvelope{
 			BlockHash:             pq.Message.BlockHash,
+			ExecutionRequests:     reqs,
 			BuilderIndex:          pq.Message.BuilderIndex,
 			BeaconBlockRoot:       pq.Message.BeaconBlockRoot,
 			Slot:                  pq.Message.Slot,

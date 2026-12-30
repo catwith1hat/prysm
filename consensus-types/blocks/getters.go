@@ -1282,6 +1282,8 @@ func (b *BeaconBlock) AsSignRequestObject() (validatorpb.SignRequestObject, erro
 		return &validatorpb.SignRequest_BlockHeze{BlockHeze: pb.(*eth.BeaconBlockHeze)}, nil
 	case version.PQ:
 		return &validatorpb.SignRequest_BlockPq{BlockPq: pb.(*eth.BeaconBlockPQ)}, nil
+	case version.PQDas:
+		return nil, nil
 	default:
 		return nil, errIncorrectBlockVersion
 	}

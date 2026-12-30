@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 
+	fieldparams "github.com/OffchainLabs/prysm/v7/config/fieldparams"
 	"github.com/OffchainLabs/prysm/v7/encoding/bytesutil"
 	enginev1 "github.com/OffchainLabs/prysm/v7/proto/engine/v1"
 	eth "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
@@ -18,9 +19,14 @@ func initSignedBlockFromProtoPQDas(pb *eth.SignedBeaconBlockPQDas) (*SignedBeaco
 	if err != nil {
 		return nil, fmt.Errorf("initialize PQ-DAS block: %w", err)
 	}
+	var sig [fieldparams.BLSSignatureLength]byte
+	if len(pb.Signature) == len(sig) {
+		copy(sig[:], pb.Signature)
+	}
 	return &SignedBeaconBlock{
 		version:       version.PQDas,
 		block:         block,
+		signature:     sig,
 		xmssSignature: bytes.Clone(pb.Signature),
 	}, nil
 }

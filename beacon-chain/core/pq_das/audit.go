@@ -227,7 +227,8 @@ func HasValidSignatureCounts(body *ethpb.BeaconBlockBodyPQDas) error {
 	return nil
 }
 
-// IsAttestationSameSlot checks whether data.slot == block_slot(data.beacon_block_root).
+// IsAttestationSameSlot checks whether data.slot == block_slot(data.beacon_block_root)
+// and differs from the previous slot's block root (matching Gloas/PQ-DAS spec).
 func IsAttestationSameSlot(st state.ReadOnlyBeaconState, data *ethpb.AttestationData) (bool, error) {
 	if data.Slot == 0 {
 		return true, nil
@@ -236,7 +237,12 @@ func IsAttestationSameSlot(st state.ReadOnlyBeaconState, data *ethpb.Attestation
 	if err != nil {
 		return false, err
 	}
-	return bytesutil.ToBytes32(data.BeaconBlockRoot) == bytesutil.ToBytes32(blockRoot), nil
+	prevBlockRoot, err := helpers.BlockRootAtSlot(st, data.Slot-1)
+	if err != nil {
+		return false, err
+	}
+	attRoot := bytesutil.ToBytes32(data.BeaconBlockRoot)
+	return attRoot == bytesutil.ToBytes32(blockRoot) && attRoot != bytesutil.ToBytes32(prevBlockRoot), nil
 }
 
 // IsAttestationPayloadStatusMatching checks data.index against payload availability at parentSlot.

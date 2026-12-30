@@ -582,6 +582,19 @@ func ProcessParentExecutionPayload(ctx context.Context, st state.BeaconState, bl
 		return fmt.Errorf("parent execution requests root mismatch: block=%#x bid=%#x", reqRoot, parentBid.ExecutionRequestsRoot())
 	}
 
+	return ApplyParentExecutionPayloadPQDas(ctx, st, reqs)
+}
+
+// ApplyParentExecutionPayloadPQDas applies parent execution requests against
+// st.LatestExecutionPayloadBid() and marks the parent payload available.
+func ApplyParentExecutionPayloadPQDas(ctx context.Context, st state.BeaconState, reqs *enginev1.ExecutionRequestsPQDas) error {
+	if reqs == nil {
+		reqs = &enginev1.ExecutionRequestsPQDas{}
+	}
+	parentBid, err := st.LatestExecutionPayloadBid()
+	if err != nil {
+		return err
+	}
 	if err := gloas.ValidateExecutionRequestLengths(reqs.Gloas()); err != nil {
 		return err
 	}

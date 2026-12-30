@@ -9,6 +9,7 @@ import (
 	coregloas "github.com/OffchainLabs/prysm/v7/beacon-chain/core/gloas"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/helpers"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/heze"
+	pqdas "github.com/OffchainLabs/prysm/v7/beacon-chain/core/pq_das"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/time"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/core/transition"
 	"github.com/OffchainLabs/prysm/v7/beacon-chain/state"
@@ -18,6 +19,7 @@ import (
 	payloadattribute "github.com/OffchainLabs/prysm/v7/consensus-types/payload-attribute"
 	"github.com/OffchainLabs/prysm/v7/consensus-types/primitives"
 	enginev1 "github.com/OffchainLabs/prysm/v7/proto/engine/v1"
+	ethpb "github.com/OffchainLabs/prysm/v7/proto/prysm/v1alpha1"
 	"github.com/OffchainLabs/prysm/v7/runtime/version"
 	"github.com/OffchainLabs/prysm/v7/time/slots"
 	"github.com/pkg/errors"
@@ -148,6 +150,36 @@ func (s *Service) computePayloadWithdrawals(ctx context.Context, st state.Beacon
 			return nil, errors.Wrap(err, "could not get parent execution payload envelope")
 		}
 		if err := coregloas.ApplyParentExecutionPayloadPQ(ctx, st, requests); err != nil {
+			return nil, errors.Wrap(err, "could not apply parent execution payload")
+		}
+	} else if st.Version() == version.PQDas {
+		var reqs *enginev1.ExecutionRequestsPQDas
+		var found bool
+		if reader, ok := s.cfg.BeaconDB.(interface {
+			ExecutionPayloadEnvelopePQDas(context.Context, [32]byte) (*ethpb.SignedBlindedExecutionPayloadEnvelopePQDas, error)
+		}); ok {
+			if pqEnv, pqErr := reader.ExecutionPayloadEnvelopePQDas(ctx, parentRoot); pqErr == nil && pqEnv != nil && pqEnv.Message != nil {
+				reqs = pqEnv.Message.ExecutionRequests
+				found = true
+			}
+		}
+		if !found {
+			envelope, err := s.cfg.BeaconDB.ExecutionPayloadEnvelope(ctx, parentRoot)
+			if err != nil {
+				return nil, errors.Wrap(err, "could not get parent execution payload envelope")
+			}
+			if envelope != nil && envelope.Message != nil && envelope.Message.ExecutionRequests != nil {
+				g := envelope.Message.ExecutionRequests
+				reqs = &enginev1.ExecutionRequestsPQDas{
+					Deposits:        g.Deposits,
+					Withdrawals:     g.Withdrawals,
+					Consolidations:  g.Consolidations,
+					BuilderDeposits: g.BuilderDeposits,
+					BuilderExits:    g.BuilderExits,
+				}
+			}
+		}
+		if err := pqdas.ApplyParentExecutionPayloadPQDas(ctx, st, reqs); err != nil {
 			return nil, errors.Wrap(err, "could not apply parent execution payload")
 		}
 	} else {

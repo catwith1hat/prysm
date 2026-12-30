@@ -77,7 +77,7 @@ func ApplyParentExecutionPayload(ctx context.Context, st state.BeaconState, reqs
 
 // A Heze state can sit on a Gloas parent envelope, so the requests type follows the state.
 func ApplyParentEnvelope(ctx context.Context, st state.BeaconState, env *ethpb.BlindedExecutionPayloadEnvelope) error {
-	if st.Version() < version.Heze {
+	if st.Version() < version.Heze || st.Version() == version.PQDas {
 		return gloas.ApplyParentExecutionPayload(ctx, st, env.GetExecutionRequests())
 	}
 	if reqs := env.GetExecutionRequestsHeze(); reqs != nil {

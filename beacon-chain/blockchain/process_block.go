@@ -279,7 +279,7 @@ func (s *Service) onBlockBatch(ctx context.Context, blks []consensusblocks.ROBlo
 			}
 		}
 		// The transition already checked the XMSS block signature.
-		if b.Version() != version.PQ {
+		if b.Version() != version.PQ && b.Version() != version.PQDas {
 			sig := b.Signature()
 			root := b.Root()
 			domain, err := signing.Domain(preState.Fork(), slots.ToEpoch(preState.Slot()), params.BeaconConfig().DomainBeaconProposer, preState.GenesisValidatorsRoot())
@@ -635,7 +635,7 @@ func (s *Service) handleBlockAttestations(ctx context.Context, blk interfaces.Re
 
 // handleBlockPayloadAttestations feeds payload attestations included in a Gloas block into forkchoice.
 func (s *Service) handleBlockPayloadAttestations(ctx context.Context, blk interfaces.ReadOnlyBeaconBlock, st state.BeaconState) error {
-	if blk.Version() < version.Gloas {
+	if blk.Version() < version.Gloas || blk.Version() == version.PQDas {
 		return nil
 	}
 	atts, err := blk.Body().PayloadAttestations()

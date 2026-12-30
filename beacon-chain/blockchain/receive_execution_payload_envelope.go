@@ -414,6 +414,14 @@ func (s *Service) savePostPayload(ctx context.Context, signed interfaces.ROSigne
 	ctx, span := trace.StartSpan(ctx, "blockChain.savePostPayload")
 	defer span.End()
 
+	if pqDasEnv, ok := signed.Proto().(*ethpb.SignedExecutionPayloadEnvelopePQDas); ok {
+		if saver, ok := s.cfg.BeaconDB.(interface {
+			SaveExecutionPayloadEnvelopePQDas(context.Context, *ethpb.SignedExecutionPayloadEnvelopePQDas) error
+		}); ok {
+			return saver.SaveExecutionPayloadEnvelopePQDas(ctx, pqDasEnv)
+		}
+		return errors.New("beacon db does not support SaveExecutionPayloadEnvelopePQDas")
+	}
 	if pqEnv, ok := signed.Proto().(*ethpb.SignedExecutionPayloadEnvelopePQ); ok {
 		return s.cfg.BeaconDB.SaveExecutionPayloadEnvelopePQ(ctx, pqEnv)
 	}
